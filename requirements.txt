@@ -1,0 +1,7 @@
+pycapcut==0.0.4          # CapCut draft builder (pin: 0.1.0 will rename add_track)
+pymediainfo>=6.1         # media probing used by pycapcut (macOS wheel bundles libmediainfo)
+mlx-whisper>=0.4.3       # Japanese ASR on Apple Silicon GPU
+mcp>=1.9                 # MCP server so Claude can drive the agent (1.x and 2.x both work)
+starlette>=0.40          # local web interface (python -m capcut_agent ui)
+uvicorn>=0.30
+python-multipart>=0.0.9  # file uploads in the web interface

@@ -1,0 +1,13 @@
+# Copy to settings.toml and change only what differs on your Mac.
+
+# CapCut ▸ Settings ▸ Global settings ▸ Drafts location
+drafts_dir = "~/Movies/CapCut/User Data/Projects/com.lveditor.draft"
+
+# Whisper model for Japanese on Apple Silicon (large-v3-turbo: good accuracy, fast on M5)
+whisper_model_mlx = "mlx-community/whisper-large-v3-turbo"
+
+# VOICEVOX / AivisSpeech engine (only if a job uses "voicevox")
+voicevox_url = "http://127.0.0.1:50021"
+
+# CapCut's Export shortcut. Check it in CapCut: open a project ▸ Shortcuts (keyboard icon) ▸ Export.
+export_shortcut = "cmd+e"
