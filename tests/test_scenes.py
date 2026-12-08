@@ -184,7 +184,12 @@ def test_web_api_create_upload_save(tmp_path):
     s = Settings(drafts_dir=tmp_path / "drafts", workspace=tmp_path / "ws", capcut_app=tmp_path / "none.app")
     s.workspace.mkdir()
     c = TestClient(web.make_app(s))
-    assert c.post("/api/jobs", json={"name": "bad name!"}).status_code == 400
+    # any name the user types works: Vietnamese accents become a plain folder name, the title is kept
+    r = c.post("/api/jobs", json={"name": "Cà phê sáng #2"}).json()
+    assert r["job"]["name"] == "Ca_phe_sang_2" and r["job"]["title"] == "Cà phê sáng #2"
+    assert c.post("/api/jobs", json={"name": "Cà phê sáng #2"}).json()["job"]["name"] == "Ca_phe_sang_2_2"
+    assert c.post("/api/jobs", json={"name": "đáas"}).json()["job"]["name"] == "daas"
+    assert c.post("/api/jobs", json={"name": "   "}).status_code == 400
     r = c.post("/api/jobs", json={"name": "v1"}).json()
     assert len(r["job"]["scenes"]) == 3
     up = c.post("/api/jobs/v1/upload?kind=scene&id=s2", files={"file": ("Cảnh 2 (final).MP4", io.BytesIO(b"x"), "video/mp4")})

@@ -124,7 +124,7 @@ Trang chỉ chạy trên máy bạn, không gửi dữ liệu đi đâu.
 
 ### Các bước
 
-1. **Tạo video:** gõ tên (chữ không dấu, số, `_`, `-`) ở màn hình chào hoặc cột trái, bấm **Tạo**.
+1. **Tạo video:** gõ tên bất kỳ (có dấu cũng được) ở màn hình chào hoặc cột trái, bấm **Tạo** hoặc Enter. Tên thư mục được tự đổi sang không dấu, hiện ngay dưới ô nhập (ví dụ "Cà phê sáng" → `Ca_phe_sang`).
    - Bốn ô màu đầu trang cho biết tình trạng: giọng đọc, số cảnh có lời thoại, số cảnh có video, lần dựng gần nhất. Bấm vào ô để nhảy tới phần đó.
 2. **Giọng đọc:** kéo thả file giọng (wav, mp3, m4a…) cho cả video vào ô ở bước 1.
    - Chọn mức **Lọc tạp âm**:

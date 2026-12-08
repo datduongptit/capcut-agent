@@ -46,6 +46,7 @@ a{color:inherit}
 .layout{display:grid;grid-template-columns:250px 1fr;min-height:calc(100vh - 63px)}
 aside{padding:24px 18px;border-right:1px solid var(--faint)}
 .jobs{list-style:none;margin:0 0 26px;padding:0;display:flex;flex-direction:column;gap:4px}
+.jobs li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .jobs li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:10px;cursor:pointer;font-weight:650;transition:background .15s}
 .jobs li:hover{background:rgba(22,22,22,.05)}
 .jobs li.on{background:var(--ink);color:#fff}
@@ -250,8 +251,8 @@ dialog h3{margin:0 0 4px;font-size:24px;font-weight:850;letter-spacing:-.03em}
     <div class="label">Video của bạn</div>
     <ul class="jobs" id="jobs"></ul>
     <div class="label">Tạo video mới</div>
-    <div class="newjob"><input type="text" id="newname" placeholder="vd: ca_phe_02" maxlength="60"><button class="btn dark" id="btnNew">Tạo</button></div>
-    <p class="muted" style="font-size:12px;margin:8px 0 0">Chữ không dấu, số, _ hoặc -</p>
+    <div class="newjob"><input type="text" id="newname" placeholder="vd: Cà phê sáng" maxlength="80" autocomplete="off" spellcheck="false"><button class="btn dark" id="btnNew">Tạo</button></div>
+    <p class="muted slughint" style="font-size:12px;margin:8px 0 0">Gõ tên bất kỳ, có dấu cũng được</p>
   </aside>
   <main id="main"></main>
 </div>
@@ -313,20 +314,36 @@ async function loadJobs(){
   ul.innerHTML = jobs.length ? "" : `<li style="cursor:default" class="muted">Chưa có video</li>`;
   for(const j of jobs){
     const li=document.createElement("li"); li.className = j.name===CUR ? "on" : "";
-    li.innerHTML = `<span>${esc(j.name)}</span><small class="${j.done?"done":""}">${j.kind==="scenes" ? j.scenes+" cảnh" : "kiểu cũ"}${j.done?" ✓":""}</small>`;
+    li.title = j.name;
+    li.innerHTML = `<span>${esc(j.title)}</span><small class="${j.done?"done":""}">${j.kind==="scenes" ? j.scenes+" cảnh" : "kiểu cũ"}${j.done?" ✓":""}</small>`;
     li.onclick = () => j.kind==="scenes" ? openJob(j.name) : toast("Video kiểu cũ (thư mục visuals/): dùng menu.sh hoặc dòng lệnh.");
     ul.appendChild(li);
   }
   return jobs;
 }
+// typed name → folder name (same rule as the server), shown live under the input
+const slug = t => (t.replace(/đ/g,"d").replace(/Đ/g,"D").normalize("NFKD").replace(/[\u0300-\u036f]/g,"")
+  .replace(/[^A-Za-z0-9_-]+/g,"_").replace(/^[_-]+|[_-]+$/g,"").replace(/_+/g,"_").slice(0,50)) || "video";
+let creating = false;
 async function createJob(input){
   const name = input.value.trim();
   if(!name) return input.focus();
-  try{ await api("/api/jobs",{method:"POST",body:JSON.stringify({name})}); input.value=""; await openJob(name); toast("Đã tạo. Bắt đầu bằng file giọng đọc."); }
+  if(creating) return;
+  creating = true;
+  try{ const r = await api("/api/jobs",{method:"POST",body:JSON.stringify({name})}); input.value=""; hintSlug(input); await openJob(r.job.name); toast("Đã tạo. Bắt đầu bằng file giọng đọc."); }
   catch(e){ toast(e.message,true); input.focus(); }
+  finally{ creating = false; }
 }
+function hintSlug(input){
+  const h = input.closest("aside, .welcome")?.querySelector(".slughint"); if(!h) return;
+  const v = input.value.trim();
+  h.textContent = v ? (slug(v) === v ? "Thư mục: " + v : "Thư mục sẽ là: " + slug(v)) : "Gõ tên bất kỳ, có dấu cũng được";
+}
+// Enter while the Vietnamese/Japanese keyboard is still composing a letter must not submit
+const onEnter = (input) => e => { if(e.key==="Enter" && !e.isComposing && e.keyCode!==229){ e.preventDefault(); createJob(input); } };
 $("#btnNew").onclick = () => createJob($("#newname"));
-$("#newname").onkeydown = e => e.key==="Enter" && createJob($("#newname"));
+$("#newname").onkeydown = onEnter($("#newname"));
+$("#newname").oninput = () => hintSlug($("#newname"));
 
 function welcome(){
   CUR=null; JOB=null; $("#dock").hidden=true; history.replaceState(null,"","#");
@@ -338,10 +355,12 @@ function welcome(){
       <div class="tile t3"><div class="num">03</div><div class="cap">Bấm dựng</div><p>Tự cắt vấp, lặng, えーと. Khớp câu, gắn phụ đề, ghi vào CapCut.</p></div>
     </div>
     <div class="label" style="max-width:520px">Bắt đầu một video mới</div>
-    <div class="create"><input type="text" id="bigname" placeholder="Tên video, vd: ca_phe_02" maxlength="60"><button class="go" id="bigNew"><span>Tạo <b>→</b></span></button></div>
+    <div class="create"><input type="text" id="bigname" placeholder="Tên video, vd: Cà phê sáng" maxlength="80" autocomplete="off" spellcheck="false"><button class="go" id="bigNew"><span>Tạo <b>→</b></span></button></div>
   </div>`;
+  $(".create").insertAdjacentHTML("afterend",'<p class="muted slughint" style="font-size:13px;margin:8px 0 0">Gõ tên bất kỳ, có dấu cũng được</p>');
   $("#bigNew").onclick = () => createJob($("#bigname"));
-  $("#bigname").onkeydown = e => e.key==="Enter" && createJob($("#bigname"));
+  $("#bigname").onkeydown = onEnter($("#bigname"));
+  $("#bigname").oninput = () => hintSlug($("#bigname"));
   $("#bigname").focus();
 }
 
@@ -429,7 +448,7 @@ function refreshStatus(){
   const p=problems(), busy=RUNST?.running;
   const r=$("#ready"); r.className = "ready"+(p.length?" no":"");
   if(busy) r.innerHTML = `<span class="spin"></span> Đang dựng… bạn vẫn có thể xem các cảnh`;
-  else if(p.length) r.innerHTML = `<span class="dot"></span>Còn thiếu: ` + p.slice(0,3).map((x,i)=>`<a data-i="${i}">${esc(x.txt)}</a>`).join(", ") + (p.length>3?` <span class="sm">+${p.length-3} mục</span>`:"");
+  else if(p.length) r.innerHTML = `<span class="dot"></span><span>Còn thiếu: ` + p.slice(0,3).map((x,i)=>`<a data-i="${i}">${esc(x.txt)}</a>`).join(", ") + (p.length>3?` <span class="sm">+${p.length-3} mục</span>`:"") + `</span>`;
   else r.innerHTML = `<span class="dot"></span>Sẵn sàng dựng ${JOB.scenes.length} cảnh <span class="sm">· ghi đè project CapCut “${esc(JOB.capcut.slot)}”</span>`;
   $$("a",r).forEach(a => a.onclick = () => jump(p[+a.dataset.i].go));
   $("#btnRun").disabled = !!busy || p.length>0; $("#btnPreview").disabled = !!busy || p.length>0;
@@ -452,7 +471,7 @@ function render(){
   $("#dock").hidden=false;
   const j=JOB, v=j.voice||{}, dn=v.denoise||"off";
   $("#main").innerHTML = `
-  <div class="hero"><div><h1>${esc(CUR)}</h1><div class="sub" id="hsub"></div></div>
+  <div class="hero"><div><h1>${esc(JOB.title || CUR)}</h1><div class="sub" id="hsub"></div></div>
     <button class="btn soft" onclick="act('folder')">Mở thư mục</button></div>
   <div class="tiles" id="tiles"></div>
 

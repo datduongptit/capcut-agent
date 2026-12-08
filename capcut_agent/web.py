@@ -139,21 +139,34 @@ async def list_jobs(request: Request):
             j = json.loads(f.read_text(encoding="utf-8"))
         except Exception:
             continue
-        jobs.append({"name": d.name, "kind": "scenes" if j.get("scenes") is not None else "classic",
+        jobs.append({"name": d.name, "title": j.get("title") or d.name, "kind": "scenes" if j.get("scenes") is not None else "classic",
                      "scenes": len(j.get("scenes") or []),
                      "done": (d / "output" / f"{d.name}.mp4").exists()})
     return JSONResponse({"jobs": jobs, "running": RUN["job"] if RUN["running"] else None})
 
 
+def slugify(title: str) -> str:
+    """Folder-safe name from anything the user types: 'Cà phê sáng #2' → 'Ca_phe_sang_2'."""
+    t = unicodedata.normalize("NFKD", title.replace("đ", "d").replace("Đ", "D"))
+    t = "".join(c for c in t if not unicodedata.combining(c)).encode("ascii", "ignore").decode()
+    t = re.sub(r"[^A-Za-z0-9_\-]+", "_", t).strip("_-")
+    return re.sub(r"_+", "_", t)[:50] or "video"
+
+
 async def create_job(request: Request):
     try:
-        name = (await request.json()).get("name", "").strip()
+        title = " ".join(str((await request.json()).get("name", "")).split())[:80]
+        if not title:
+            raise ValueError("Nhập tên video")
+        base = slugify(title)
+        name, k = base, 2
+        while (S.workspace / name).exists():        # same name twice → ca_phe_2, ca_phe_3 …
+            name, k = f"{base}_{k}", k + 1
         d = _job_dir(name)
-        if d.exists():
-            raise ValueError(f"Đã có video tên '{name}'. Chọn tên khác.")
         (d / "scenes").mkdir(parents=True)
         (d / "voice").mkdir()
         job = new_scene_job(name)
+        job["title"] = title
         _write(name, job)
         return JSONResponse(_job_view(name))
     except Exception as e:
