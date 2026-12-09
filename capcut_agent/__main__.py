@@ -114,8 +114,8 @@ def _cmd(a, s) -> int:
               f"({rep['captions_source']})")
         if "capcut" in rep:
             print(f"  CapCut: project '{rep['capcut']['project']}' đã được ghi (bản cũ sao lưu ở workspace/backups)")
-        if "preview_mp4" in rep:
-            print(f"  MP4: {rep['preview_mp4']}")
+        for o in rep.get("outputs", []):
+            print(f"  MP4 {o['width']}×{o['height']}: {o['file']}")
         if rep.get("next"):
             print("  Tiếp theo: mở project trong CapCut để xem. Muốn xuất từ CapCut: để project đang mở rồi chạy  export")
         return 0

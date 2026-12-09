@@ -1,6 +1,6 @@
 # capcut-agent (MVP)
 
-**Hướng dẫn tiếng Việt đầy đủ: [HUONG_DAN.md](HUONG_DAN.md).** Quick start: `zsh setup_mac.sh`, then double-click `Mo giao dien.command` (scene-based web UI: one voice file, one line + one clip per scene; auto-cuts fillers, stutters and pauses; voice denoise).
+**Hướng dẫn tiếng Việt đầy đủ: [HUONG_DAN.md](HUONG_DAN.md).** Quick start: `zsh setup_mac.sh`, then double-click `Mo giao dien.command` (scene-based web UI: each scene = one clip + one line + an optional voice file of its own, else a shared voice or the clip's own sound; auto-cuts fillers, stutters and pauses; voice denoise; one caption per sentence; MP4 export in several sizes at once: 9:16, 4:5, 1:1, 16:9, HD to 4K).
 
 AI agent that turns a Japanese script + an external voice + your images/videos into a **CapCut project**
 on macOS (Apple Silicon), with Japanese captions made locally, plus a finished **MP4 preview**.

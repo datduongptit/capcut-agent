@@ -23,7 +23,7 @@ from pathlib import Path
 import pycapcut as cc
 
 from .media import Shot
-from .subtitles import Cue
+from .subtitles import CAPCUT_LINE_W, Cue, line_chars, wrap
 
 SEC = 1_000_000
 MARKER = ".capcut_agent"
@@ -37,11 +37,14 @@ class TextLook:
     color: tuple = (1.0, 1.0, 1.0)
     border_width: float = 45.0
     pos_y: float = -0.55         # vertical position: 0 = centre, -1 = bottom edge (half-canvas units)
-    max_line_width: float = 0.82
+    max_line_width: float = CAPCUT_LINE_W
 
 
 def _us(t: float) -> int:
     return int(round(t * SEC))
+
+
+FITS = ("cover", "contain", "blur")   # fill the frame (crop) · whole picture + black bars · + blurred copy behind
 
 
 def _fit_scale(mat: cc.VideoMaterial, width: int, height: int, fit: str) -> float:
@@ -69,6 +72,7 @@ def build_script(width: int, height: int, fps: int, shots: list[Shot], voice: Pa
         a, b = _us(s.start), _us(s.start + s.dur)
         k = _fit_scale(mat, width, height, fit)
         clip = cc.ClipSettings(scale_x=k, scale_y=k)
+        vol = clip_volume if s.volume is None else s.volume
         if s.kind == "video":
             # ffprobe and CapCut's media reader can disagree by a few ms on a clip's length:
             # keep the source range inside what CapCut will measure
@@ -76,12 +80,14 @@ def build_script(width: int, height: int, fps: int, shots: list[Shot], voice: Pa
             src_at = max(0, min(_us(s.src_start), mat.duration - src_len))
             if abs(s.speed - 1) > 1e-3:
                 seg = cc.VideoSegment(mat, cc.trange(a, b - a), source_timerange=cc.trange(src_at, src_len),
-                                      speed=s.speed, volume=clip_volume, clip_settings=clip)
+                                      speed=s.speed, volume=vol, clip_settings=clip)
             else:
                 seg = cc.VideoSegment(mat, cc.trange(a, b - a), source_timerange=cc.trange(src_at, src_len),
-                                      volume=clip_volume, clip_settings=clip)
+                                      volume=vol, clip_settings=clip)
         else:
             seg = cc.VideoSegment(mat, cc.trange(a, b - a), clip_settings=clip)
+        if fit == "blur":
+            seg.add_background_filling("blur", 0.0625)
         script.add_segment(seg, "visuals")
 
     vmat = cc.AudioMaterial(str(voice))
@@ -100,13 +106,15 @@ def build_script(width: int, height: int, fps: int, shots: list[Shot], voice: Pa
                          auto_wrapping=True, max_line_width=look.max_line_width)
     border = cc.TextBorder(width=look.border_width, color=(0.0, 0.0, 0.0))
     pos = cc.ClipSettings(transform_y=look.pos_y)
+    per_line = line_chars(width, height, look.size, look.max_line_width)
     last_end = 0
     for c in cues:
         a = max(_us(c.start), last_end)
         b = min(_us(c.end), total)
         if b - a < 50_000:
             continue
-        script.add_segment(cc.TextSegment(c.text, cc.trange(a, b - a), style=style, border=border,
+        text = "\n".join(wrap(c.text, per_line))       # break long sentences at a natural point
+        script.add_segment(cc.TextSegment(text, cc.trange(a, b - a), style=style, border=border,
                                           clip_settings=pos), "subtitles")
         last_end = b
     return script

@@ -5,7 +5,7 @@
   "voice": { "source": "file", "path": "voice.wav" },
   "visuals": ["visuals/*"],
   "bgm": null,
-  "subtitles": { "max_chars": 16, "size": 11, "pos_y": -0.55 },
+  "subtitles": { "size": 11, "pos_y": -0.55 },
   "fit": "cover",
   "capcut": { "write": "slot", "slot": "AGENT_SLOT" },
   "export": { "preview_mp4": true }

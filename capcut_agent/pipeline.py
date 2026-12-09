@@ -4,9 +4,12 @@ Modes
 - full:    voice → captions → CapCut draft → MP4 preview → reopen CapCut (→ optional auto-export)
 - draft:   voice → captions → CapCut draft
 - preview: voice → captions → MP4 only (CapCut untouched)
+
+The CapCut project uses `canvas`; the MP4 is rendered once per size in `outputs` (default: the canvas).
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import platform
 import shutil
@@ -23,7 +26,7 @@ DEFAULT_JOB = {
     "voice": {"source": "file", "path": "voice.wav"},
     "visuals": ["visuals/*"],
     "bgm": None,
-    "subtitles": {"max_chars": 16, "size": 11, "pos_y": -0.55},
+    "subtitles": {"size": 11, "pos_y": -0.55},
     "fit": "cover",
     "capcut": {"write": "slot", "slot": "AGENT_SLOT"},
     "export": {"preview_mp4": True},
@@ -35,6 +38,26 @@ def _merge(base: dict, over: dict) -> dict:
     for k, v in over.items():
         out[k] = _merge(base[k], v) if isinstance(v, dict) and isinstance(base.get(k), dict) else v
     return out
+
+
+SIZE_LIMITS = (240, 4096)      # shortest / longest side of an MP4 we render
+
+
+def output_sizes(job: dict) -> list[tuple[int, int]]:
+    """MP4 sizes to render (width, height), in order, without duplicates. Default: the CapCut canvas."""
+    c = job["canvas"]
+    sizes: list[tuple[int, int]] = []
+    for o in job.get("outputs") or [c]:
+        w, h = int(o["width"]), int(o["height"])
+        if min(w, h) < SIZE_LIMITS[0] or max(w, h) > SIZE_LIMITS[1] or w % 2 or h % 2:
+            raise ValueError(f"Kích thước xuất không hợp lệ: {w}×{h} (cạnh chẵn, từ {SIZE_LIMITS[0]} đến {SIZE_LIMITS[1]})")
+        if (w, h) not in sizes:
+            sizes.append((w, h))
+    return sizes
+
+
+def mp4_name(job: dict, w: int, h: int) -> str:
+    return f"{job['name']}_{w}x{h}.mp4"
 
 
 def load_job(job_dir: Path) -> dict:
@@ -118,31 +141,31 @@ def run_job(job_dir: Path, s: Settings, mode: str = "full", log=print) -> dict:
         report["captions_source"] = "captions.edited.srt"
     elif timings:
         log("② Captions from the script's exact timing…")
-        cues = subtitles.lines_to_cues(timings, st["max_chars"])
+        cues = subtitles.lines_to_cues(timings, subtitles.cue_max_len(W, H, st.get("size", 11)))
         report["captions_source"] = "voicevox timing"
     else:
         log("② Transcribing Japanese audio (first run downloads the Whisper model, ~1.6 GB)…")
         prompt = "".join(script_lines)[:200] or None
         asr = transcribe(voice_wav, "ja", s.whisper_model_mlx, s.whisper_model_fw, prompt)
-        cues = subtitles.words_to_cues(asr["words"], st["max_chars"])
+        cues = subtitles.words_to_cues(asr["words"], subtitles.cue_max_len(W, H, st.get("size", 11)))
         (out / "transcript.txt").write_text(asr["text"], encoding="utf-8")
         report["captions_source"] = asr["backend"]
-    srt = subtitles.write_srt(cues, out / "captions.srt")
-    ass = subtitles.write_ass(cues, out / "captions.ass", W, H)
-    report["captions"] = {"count": len(cues), "srt": str(srt)}
 
     # 3. visuals
     visuals = media.expand(job["visuals"], job_dir)
     shots = media.plan_shots(visuals, voice_dur)
     report["shots"] = len(shots)
-    return _finish(job, job_dir, s, mode, shots, voice_wav, voice_dur, cues, ass, report, log, t0, out)
+    return _finish(job, job_dir, s, mode, shots, voice_wav, voice_dur, cues, report, log, t0, out)
 
 
 def _finish(job: dict, job_dir: Path, s: Settings, mode: str, shots: list, voice_wav: Path, voice_dur: float,
-            cues: list, ass: Path, report: dict, log, t0: float, out: Path, clip_volume: float | None = None) -> dict:
-    """Shared last steps: CapCut project, MP4 preview, reopen CapCut, report.json."""
+            cues: list, report: dict, log, t0: float, out: Path, clip_volume: float | None = None) -> dict:
+    """Shared last steps: captions files, CapCut project, one MP4 per output size, reopen CapCut, report.json."""
     W, H, FPS = job["canvas"]["width"], job["canvas"]["height"], job["canvas"]["fps"]
     st = job["subtitles"]
+    sizes = output_sizes(job)
+    srt = subtitles.write_srt(cues, out / "captions.srt")
+    report["captions"] = {"count": len(cues), "srt": str(srt)}
     bgm = bgm_dur = None
     if job.get("bgm"):
         bgm = job_dir / job["bgm"]["path"]
@@ -158,7 +181,7 @@ def _finish(job: dict, job_dir: Path, s: Settings, mode: str, shots: list, voice
         folder = (draft.check_slot(s.drafts_dir, cap["slot"]) if cap["write"] == "slot"
                   else draft.new_folder(s.drafts_dir, job["name"]))
         staged = draft.stage_media(folder, [sh.path for sh in shots] + [voice_wav] + ([bgm] if bgm else []))
-        cshots = [media.Shot(staged[sh.path], sh.kind, sh.start, sh.dur, sh.src_start, sh.speed) for sh in shots]
+        cshots = [dataclasses.replace(sh, path=staged[sh.path]) for sh in shots]
         look = draft.TextLook(size=st.get("size", 11), pos_y=st.get("pos_y", -0.55))
         script = draft.build_script(W, H, FPS, cshots, staged[voice_wav], voice_dur, cues, look,
                                     staged[bgm] if bgm else None,
@@ -171,13 +194,18 @@ def _finish(job: dict, job_dir: Path, s: Settings, mode: str, shots: list, voice
         report["capcut"]["media_copied_to"] = str(folder / draft.MEDIA_DIR)
         log(f"   → đã ghi vào project '{report['capcut']['project']}' (media được chép vào trong project)")
 
-    # 5. MP4 preview (safety net, no CapCut needed)
+    # 5. MP4, once per output size (safety net, no CapCut needed)
     if mode in ("full", "preview") and job["export"].get("preview_mp4", True):
-        log("Xuất file MP4 bằng ffmpeg…")
-        mp4 = preview.render(shots, voice_wav, voice_dur, ass, out / f"{job['name']}.mp4", W, H, FPS,
-                             bgm, job.get("bgm", {}).get("volume", 0.12) if bgm else 0.12, job["fit"],
-                             clip_volume or 0.0)
-        report["preview_mp4"] = str(mp4)
+        report["outputs"] = []
+        for k, (w, h) in enumerate(sizes, 1):
+            log(f"Xuất file MP4 {w}×{h} ({k}/{len(sizes)}) bằng ffmpeg…")
+            ass = subtitles.write_ass(cues, out / f"captions_{w}x{h}.ass", w, h,
+                                      size=st.get("size", 11), pos_y=st.get("pos_y", -0.55))
+            mp4 = preview.render(shots, voice_wav, voice_dur, ass, out / mp4_name(job, w, h), w, h, FPS,
+                                 bgm, job.get("bgm", {}).get("volume", 0.12) if bgm else 0.12, job["fit"],
+                                 clip_volume or 0.0)
+            report["outputs"].append({"width": w, "height": h, "file": str(mp4)})
+        report["preview_mp4"] = report["outputs"][0]["file"]
 
     # 6. back to CapCut
     if mode == "full" and "capcut" in report and platform.system() == "Darwin":

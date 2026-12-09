@@ -121,3 +121,26 @@ def test_slot_refuses_encrypted(job, tmp_path):
     s = Settings(drafts_dir=drafts, workspace=job.parent, capcut_app=tmp_path / "none.app")
     with pytest.raises(RuntimeError, match="mã hoá"):
         run_job(job, s, "draft", log=lambda *_: None)
+
+
+def test_captions_are_whole_sentences_without_a_char_setting():
+    # one cue per sentence, closing brackets stay with their sentence
+    assert subtitles.caption_units("こんにちは。私の名前はダットです。「本当？」と聞いた。") == \
+        ["こんにちは。", "私の名前はダットです。", "「本当？」と聞いた。"]
+    # a sentence too long for two lines is split into clauses at 、
+    long = "実は、豆の挽き方ひとつで味は大きく変わりますし、お湯の温度も九十度に保つことがとても大事なんです。"
+    parts = subtitles.caption_units(long, 28)
+    assert len(parts) == 2 and parts[0].endswith("、") and "".join(parts) == long
+    # line breaks depend on the frame: two lines on 9:16, one on 16:9
+    cue = "実は豆の挽き方ひとつで味は大きく変わります"
+    assert len(subtitles.wrap(cue, subtitles.line_chars(1080, 1920))) == 2
+    assert len(subtitles.wrap(cue, subtitles.line_chars(1920, 1080))) == 1
+    assert subtitles.wrap(cue, 16) == ["実は豆の挽き方ひとつで", "味は大きく変わります"]
+
+
+def test_ass_follows_frame_size_and_caption_position(tmp_path):
+    cues = [subtitles.Cue(0, 2, "実は豆の挽き方ひとつで味は大きく変わります")]
+    v = subtitles.write_ass(cues, tmp_path / "v.ass", 1080, 1920, size=11, pos_y=-0.55).read_text(encoding="utf-8")
+    h = subtitles.write_ass(cues, tmp_path / "h.ass", 1920, 1080, size=11, pos_y=0).read_text(encoding="utf-8")
+    assert "\\pos(540,1488)" in v and "\\N" in v              # 9:16: lower part, two lines
+    assert "\\pos(960,540)" in h and "\\N" not in h           # 16:9 centred: one line

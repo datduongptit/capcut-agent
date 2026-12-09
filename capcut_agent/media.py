@@ -97,6 +97,7 @@ class Shot:
     dur: float         # length on the timeline (s)
     src_start: float = 0.0   # where in the source video this shot starts (s)
     speed: float = 1.0       # playback speed; the shot uses dur * speed seconds of source
+    volume: float | None = None   # the clip's own sound; None = the job's clip_volume
 
     @property
     def src_len(self) -> float:

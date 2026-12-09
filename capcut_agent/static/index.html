@@ -158,6 +158,38 @@ audio{width:100%;height:38px;margin-top:10px}
 .cuts b{font-family:var(--jp);font-weight:700;color:var(--orange)}
 .warnline{margin-top:6px;font-size:13px;font-weight:600;color:#b23f00}
 
+/* a scene's own voice */
+.svoice{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;font-size:13px;min-width:0}
+.svoice .vbtn{display:inline-flex;align-items:center;gap:6px;border:1.5px dashed rgba(22,22,22,.25);background:transparent;border-radius:9px;padding:6px 11px;font-weight:700;font-size:13px;cursor:pointer;color:var(--ink-2);transition:all .15s}
+.svoice .vbtn:hover{border-color:var(--ink);color:var(--ink)}
+.svoice.over .vbtn,.svoice.over .vfile{box-shadow:0 0 0 2.5px var(--purple)}
+.svoice .vfile{display:inline-flex;align-items:center;gap:8px;padding:4px 6px 4px 4px;border-radius:99px;background:var(--lav);color:var(--plum);font-weight:700;min-width:0;max-width:100%}
+.svoice .vfile .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
+.svoice .vfile .sec{font-weight:600;opacity:.7;font-variant-numeric:tabular-nums}
+.svoice .play{width:26px;height:26px;border-radius:50%;border:0;background:var(--plum);color:#fff;cursor:pointer;font-size:10px;display:grid;place-items:center;flex:none}
+.svoice .vx,.svoice .vswap{border:0;background:transparent;cursor:pointer;color:var(--plum);font-size:12px;font-weight:800;padding:2px 4px;opacity:.65}
+.svoice .vx:hover,.svoice .vswap:hover{opacity:1}
+.svoice .fb{font-size:12px;color:var(--mute);font-weight:600}
+.svoice .bar{flex-basis:100%;margin-top:0}
+
+/* export sizes */
+.sizes{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.grp .gl{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;margin-bottom:8px}
+.grp .gl small{display:block;font-weight:600;letter-spacing:0;text-transform:none;color:var(--mute);font-size:12px;margin-top:2px}
+.chip{display:flex;align-items:center;gap:9px;width:100%;margin-bottom:6px;padding:8px 10px;border-radius:10px;border:1.5px solid rgba(22,22,22,.14);background:var(--paper);cursor:pointer;font-weight:700;text-align:left;font-variant-numeric:tabular-nums;transition:border-color .15s,background .15s}
+.chip:hover{border-color:var(--ink)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip .ck{width:16px;height:16px;border-radius:5px;border:1.5px solid currentColor;display:grid;place-items:center;font-size:10px;flex:none;opacity:.7}
+.chip.on .ck{opacity:1}
+.chip.on .ck::after{content:"✓"}
+.chip small{margin-left:auto;font-size:11px;font-weight:700;opacity:.6}
+.ar{display:inline-grid;place-items:center;width:18px;height:18px;flex:none}
+.ar i{display:block;border:2px solid currentColor;border-radius:2px}
+.frameopts{display:grid;grid-template-columns:1fr 1.6fr;gap:22px 28px;margin-top:20px;padding-top:18px;border-top:2px dotted rgba(22,22,22,.2)}
+select{background:var(--paper);border:1.5px solid rgba(22,22,22,.14);border-radius:10px;padding:9px 12px;width:100%}
+.mp4tabs{display:flex;flex-wrap:wrap;margin-bottom:10px}
+.mp4tabs button{padding:6px 10px;font-size:12px}
+
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;font-weight:600;color:var(--mute);margin:-6px 0 14px}
 .legend i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 /* options */
@@ -186,8 +218,8 @@ details>summary{cursor:pointer;font-weight:700;font-size:13px;list-style:none;di
 details>summary::before{content:"▸";transition:rotate .2s}
 details[open]>summary::before{rotate:90deg}
 .errbox{padding:14px 16px;border-radius:12px;background:var(--peach);color:#7a2a00;font-weight:600;margin-bottom:12px}
-.result{display:grid;grid-template-columns:270px 1fr;gap:28px;align-items:start}
-.result video{width:100%;aspect-ratio:9/16;border-radius:14px;background:#000;display:block}
+.result{display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:start}
+.result video{width:100%;max-height:72vh;border-radius:14px;background:#000;display:block}
 .bignums{display:grid;grid-template-columns:repeat(2,1fr);gap:18px 20px;margin-bottom:22px}
 .bignums .num{font-size:46px}
 .bignums .cap{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;margin-top:6px}
@@ -233,7 +265,7 @@ dialog h3{margin:0 0 4px;font-size:24px;font-weight:850;letter-spacing:-.03em}
 @media (max-width:980px){
   .layout{grid-template-columns:1fr} aside{border-right:0;border-bottom:1px solid var(--faint)} .dock{left:0;padding:12px 16px}
   main{padding:22px 16px 170px} .tiles{grid-template-columns:repeat(2,1fr)} .voice,.result{grid-template-columns:1fr}
-  .opts{grid-template-columns:1fr 1fr} .stages{grid-template-columns:repeat(3,1fr)} .steps3{grid-template-columns:1fr}
+  .opts{grid-template-columns:1fr 1fr} .sizes,.frameopts{grid-template-columns:1fr 1fr} .stages{grid-template-columns:repeat(3,1fr)} .steps3{grid-template-columns:1fr}
   .env,.ready .sm,.saved{display:none} .brand{font-size:19px} .go span{padding:12px 16px;font-size:15px}
   .scene{grid-template-columns:44px 1fr 36px} .scene .media{grid-column:2} .out{grid-column:2 / 3} .welcome h1{font-size:48px}
 }
@@ -275,7 +307,6 @@ dialog h3{margin:0 0 4px;font-size:24px;font-weight:850;letter-spacing:-.03em}
     <button class="btn dark" id="btnPasteOk">Dùng kịch bản này</button>
   </div>
 </dialog>
-<input type="file" id="multiPick" accept="video/*,image/*" multiple hidden>
 
 <script>
 const $ = (s, el=document) => el.querySelector(s);
@@ -284,9 +315,26 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const clock = t => { t = Math.max(0, +t||0); const m = Math.floor(t/60), s = t - m*60; return m + ":" + s.toFixed(1).padStart(4,"0"); };
 const secs = t => (+t||0).toFixed(1) + "s";
 const isImg = p => /\.(jpe?g|png|webp|heic|bmp)$/i.test(p||"");
+const isAudio = f => /^audio\//.test(f.type) || /\.(wav|mp3|m4a|aac|aiff?|flac|ogg|caf)$/i.test(f.name);
+const isVisual = f => /^(video|image)\//.test(f.type) || /\.(mp4|mov|m4v|mkv|webm|jpe?g|png|webp|heic)$/i.test(f.name);
+const baseName = p => (p||"").split("/").pop().replace(/^[^_]+__/,"");
+// export sizes: [width, height, quality]
+const SIZE_GROUPS=[
+  {ar:"9:16", name:"Dọc 9:16", note:"TikTok · Reels · Shorts", sizes:[[720,1280,"HD"],[1080,1920,"Full HD"],[2160,3840,"4K"]]},
+  {ar:"4:5", name:"Dọc 4:5", note:"Bài đăng Instagram, Facebook", sizes:[[1080,1350,"Full HD"]]},
+  {ar:"1:1", name:"Vuông 1:1", note:"Instagram, Facebook", sizes:[[1080,1080,"Full HD"]]},
+  {ar:"16:9", name:"Ngang 16:9", note:"YouTube, máy tính", sizes:[[1280,720,"HD"],[1920,1080,"Full HD"],[3840,2160,"4K"]]},
+];
+const ALL_SIZES = SIZE_GROUPS.flatMap(g=>g.sizes.map(([w,h,q])=>({w,h,q,ar:g.ar})));
+const sizeKey = o => o.width+"x"+o.height;
+const sizeLabel = o => o.width+"×"+o.height;
+const arIcon = (w,h) => { const k=14/Math.max(w,h); return `<span class="ar"><i style="width:${Math.max(5,Math.round(w*k))}px;height:${Math.max(5,Math.round(h*k))}px"></i></span>`; };
+const FITS=[["cover","Lấp đầy","cắt bớt mép hình"],["blur","Nền mờ","giữ trọn hình, nền là hình mờ"],["contain","Viền đen","giữ trọn hình"]];
 const newId = () => "s" + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
 const WHY = {filler:"từ đệm", stutter:"nói vấp", pause:"lặng"};
-let INFO=null, VIEW=null, JOB=null, CUR=null, saveTimer=null, poll=null, RUNST=null;
+let INFO=null, VIEW=null, JOB=null, CUR=null, saveTimer=null, poll=null, RUNST=null, MP4I=0;
+const PLAYER = new Audio(); let PLAYING = null;   // one shared player for the scenes' voices
+PLAYER.onended = () => { PLAYING=null; $$(".svoice .play").forEach(b=>b.textContent="▶"); };
 
 function toast(msg, bad=false){ const t=$("#toast"); t.textContent=msg; t.className="toast show"+(bad?" bad":""); clearTimeout(t._h); t._h=setTimeout(()=>t.className="toast"+(bad?" bad":""), bad?6500:2800); }
 async function api(path, opt={}){
@@ -330,7 +378,7 @@ async function createJob(input){
   if(!name) return input.focus();
   if(creating) return;
   creating = true;
-  try{ const r = await api("/api/jobs",{method:"POST",body:JSON.stringify({name})}); input.value=""; hintSlug(input); await openJob(r.job.name); toast("Đã tạo. Bắt đầu bằng file giọng đọc."); }
+  try{ const r = await api("/api/jobs",{method:"POST",body:JSON.stringify({name})}); input.value=""; hintSlug(input); await openJob(r.job.name); toast("Đã tạo. Bắt đầu bằng lời thoại và video cho từng cảnh."); }
   catch(e){ toast(e.message,true); input.focus(); }
   finally{ creating = false; }
 }
@@ -350,9 +398,9 @@ function welcome(){
   $("#main").innerHTML = `<div class="welcome">
     <h1>Dựng video<br><span>theo cảnh</span></h1>
     <div class="steps3">
-      <div class="tile"><div class="num">01</div><div class="cap">Giọng đọc</div><p>Một file giọng cho cả video. Lọc tạp âm nếu cần.</p></div>
-      <div class="tile t2"><div class="num">02</div><div class="cap">Kịch bản + video</div><p>Mỗi cảnh một câu thoại tiếng Nhật và một video.</p></div>
-      <div class="tile t3"><div class="num">03</div><div class="cap">Bấm dựng</div><p>Tự cắt vấp, lặng, えーと. Khớp câu, gắn phụ đề, ghi vào CapCut.</p></div>
+      <div class="tile"><div class="num">01</div><div class="cap">Từng cảnh</div><p>Mỗi cảnh: một video, một lời thoại tiếng Nhật, và giọng đọc nếu có.</p></div>
+      <div class="tile t2"><div class="num">02</div><div class="cap">Chọn khung xuất</div><p>Dọc, vuông, ngang, từ HD tới 4K. Chọn nhiều, mỗi cỡ một file MP4.</p></div>
+      <div class="tile t3"><div class="num">03</div><div class="cap">Bấm dựng</div><p>Tự cắt vấp, lặng, えーと. Phụ đề theo từng câu, ghi vào CapCut.</p></div>
     </div>
     <div class="label" style="max-width:520px">Bắt đầu một video mới</div>
     <div class="create"><input type="text" id="bigname" placeholder="Tên video, vd: Cà phê sáng" maxlength="80" autocomplete="off" spellcheck="false"><button class="go" id="bigNew"><span>Tạo <b>→</b></span></button></div>
@@ -368,6 +416,9 @@ async function openJob(name){
   try{ VIEW = await api("/api/jobs/"+name); }catch(e){ toast(e.message,true); return welcome(); }
   CUR=name; JOB=VIEW.job;
   JOB.cut = JOB.cut || {pauses:true,max_gap:.35}; JOB.subtitles = JOB.subtitles || {}; JOB.capcut = JOB.capcut || {slot:"AGENT_SLOT"};
+  JOB.voice = JOB.voice || {source:"file",path:"",denoise:"light"}; JOB.canvas = JOB.canvas || {width:1080,height:1920,fps:30};
+  JOB.outputs = JOB.outputs?.length ? JOB.outputs : [{width:JOB.canvas.width,height:JOB.canvas.height}]; JOB.fit = JOB.fit || "cover";
+  MP4I = 0;
   history.replaceState(null,"","#"+name);
   render(); loadJobs();
   const st = await api(`/api/jobs/${name}/status`);
@@ -380,7 +431,7 @@ async function save(){
   clearTimeout(saveTimer); saveTimer=null;
   if(!JOB) return;
   try{
-    const r = await api("/api/jobs/"+CUR,{method:"PUT",body:JSON.stringify({scenes:JOB.scenes,clip_volume:JOB.clip_volume,cut:JOB.cut,subtitles:JOB.subtitles,denoise:JOB.voice.denoise,slot:JOB.capcut.slot,language:JOB.language})});
+    const r = await api("/api/jobs/"+CUR,{method:"PUT",body:JSON.stringify({scenes:JOB.scenes,clip_volume:JOB.clip_volume,cut:JOB.cut,subtitles:JOB.subtitles,denoise:JOB.voice.denoise,slot:JOB.capcut.slot,language:JOB.language,outputs:JOB.outputs,canvas:JOB.canvas,fit:JOB.fit})});
     $("#saved").textContent="Đã lưu "+r.saved;
   }catch(e){ $("#saved").textContent="Chưa lưu được"; toast(e.message,true); }
 }
@@ -414,23 +465,45 @@ async function attachVideo(sc, file){
     renderScenes(); scheduleSave();
   }catch(e){ toast(e.message,true); if(bar) bar.hidden=true; }
 }
-async function attachMany(files){
-  files = files.filter(f => /^(video|image)\//.test(f.type) || /\.(mp4|mov|m4v|mkv|webm|jpe?g|png|webp|heic)$/i.test(f.name));
-  if(!files.length) return toast("Không có file video/ảnh nào", true);
+async function attachVoice(sc, file){
+  const el = document.querySelector(`.scene[data-id="${sc.id}"] .svoice`);
+  const bar = el && $(".bar", el); if(bar) bar.hidden=false;
+  try{
+    const r = await upload("scene_voice", file, sc.id, p => bar && ($("i",bar).style.width=(p*100).toFixed(0)+"%"));
+    sc.voice=r.path; VIEW.seconds[r.path]=r.seconds ?? 0;
+    renderScenes(); scheduleSave();
+  }catch(e){ toast(e.message,true); if(bar) bar.hidden=true; }
+}
+async function detachVoice(sc){
+  try{ await api(`/api/jobs/${CUR}/detach`,{method:"POST",body:JSON.stringify({kind:"scene_voice",id:sc.id})}); sc.voice=""; if(PLAYING===sc.id){ PLAYER.pause(); PLAYING=null; } renderScenes(); }
+  catch(e){ toast(e.message,true); }
+}
+// many files at once: sorted by name, each goes to the next scene that has none yet (new scenes if needed)
+async function attachMany(files, field="video"){
+  const ok = field==="voice" ? isAudio : isVisual;
+  files = files.filter(ok);
+  if(!files.length) return toast(field==="voice" ? "Không có file âm thanh nào" : "Không có file video/ảnh nào", true);
   files.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
-  const free = JOB.scenes.filter(s=>!s.video);
-  while(free.length < files.length){ const sc={id:newId(),text:"",video:"",cut:true}; JOB.scenes.push(sc); free.push(sc); }
+  const free = JOB.scenes.filter(s=>!s[field]);
+  while(free.length < files.length){ const sc={id:newId(),text:"",video:"",voice:"",cut:true}; JOB.scenes.push(sc); free.push(sc); }
   renderScenes();
   toast(`Đang tải ${files.length} file, gắn theo thứ tự tên…`);
-  for(let i=0;i<files.length;i++) await attachVideo(free[i], files[i]);
-  toast(`Đã gắn ${files.length} file vào ${files.length} cảnh.`);
+  for(let i=0;i<files.length;i++) await (field==="voice" ? attachVoice : attachVideo)(free[i], files[i]);
+  toast(`Đã gắn ${files.length} ${field==="voice"?"giọng đọc":"file"} vào ${files.length} cảnh.`);
+}
+// a drop with videos and voices mixed: each kind goes to its own slots
+async function attachFiles(files){
+  const a=files.filter(isAudio), v=files.filter(isVisual);
+  if(!a.length && !v.length) return toast("Không có file video, ảnh hay âm thanh nào", true);
+  if(v.length) await attachMany(v,"video");
+  if(a.length) await attachMany(a,"voice");
 }
 
 // ================= status / readiness =================
 function problems(){
   const out=[];
-  if(!JOB.voice?.path) out.push({txt:"chưa có giọng đọc", go:"#s-voice"});
   if(!JOB.scenes.length) out.push({txt:"chưa có cảnh nào", go:"#s-scenes"});
+  if(!JOB.outputs?.length) out.push({txt:"chưa chọn kích thước xuất", go:"#s-export"});
   JOB.scenes.forEach((s,i)=>{
     if(!s.text.trim()) out.push({txt:`cảnh ${i+1} thiếu lời thoại`, go:s.id});
     else if(!s.video) out.push({txt:`cảnh ${i+1} thiếu video`, go:s.id});
@@ -449,21 +522,22 @@ function refreshStatus(){
   const r=$("#ready"); r.className = "ready"+(p.length?" no":"");
   if(busy) r.innerHTML = `<span class="spin"></span> Đang dựng… bạn vẫn có thể xem các cảnh`;
   else if(p.length) r.innerHTML = `<span class="dot"></span><span>Còn thiếu: ` + p.slice(0,3).map((x,i)=>`<a data-i="${i}">${esc(x.txt)}</a>`).join(", ") + (p.length>3?` <span class="sm">+${p.length-3} mục</span>`:"") + `</span>`;
-  else r.innerHTML = `<span class="dot"></span>Sẵn sàng dựng ${JOB.scenes.length} cảnh <span class="sm">· ghi đè project CapCut “${esc(JOB.capcut.slot)}”</span>`;
+  else r.innerHTML = `<span class="dot"></span>Sẵn sàng dựng ${JOB.scenes.length} cảnh <span class="sm">· ${JOB.outputs.length} file MP4 · ghi đè project CapCut “${esc(JOB.capcut.slot)}”</span>`;
   $$("a",r).forEach(a => a.onclick = () => jump(p[+a.dataset.i].go));
   $("#btnRun").disabled = !!busy || p.length>0; $("#btnPreview").disabled = !!busy || p.length>0;
   // tiles
-  const v=JOB.voice||{}, vs=VIEW.seconds?.[v.path];
+  const v=JOB.voice||{};
   const withV=JOB.scenes.filter(s=>s.video).length, withT=JOB.scenes.filter(s=>s.text.trim()).length, n=JOB.scenes.length;
+  const withA=JOB.scenes.filter(s=>s.voice).length, outs=JOB.outputs||[];
   const rep=VIEW.report;
   const t = $("#tiles"); if(!t) return;
   t.innerHTML = `
-    <button class="tile" data-go="#s-voice"><div class="num">${v.path ? clock(vs) : "—"} ${v.path?'<span class="ok"></span>':""}</div><div class="cap">Giọng đọc${v.path?" · lọc "+({off:"tắt",light:"nhẹ",strong:"mạnh"}[v.denoise||"off"]):": chưa có"}</div></button>
-    <button class="tile t2" data-go="#s-scenes"><div class="num">${n}<small>cảnh</small> ${n&&withT===n?'<span class="ok"></span>':""}</div><div class="cap">${withT}/${n} có lời thoại</div></button>
-    <button class="tile t3" data-go="#s-scenes"><div class="num">${withV}<small>/${n}</small> ${n&&withV===n?'<span class="ok"></span>':""}</div><div class="cap">Video đã gắn</div></button>
-    <button class="tile t4" data-go="#s-run"><div class="num">${rep ? secs(rep.voice?.seconds) : "—"}</div><div class="cap">${rep ? "Lần dựng gần nhất" : "Chưa dựng"}</div></button>`;
+    <button class="tile" data-go="#s-scenes"><div class="num">${n}<small>cảnh</small> ${n&&withT===n?'<span class="ok"></span>':""}</div><div class="cap">${withT}/${n} có lời thoại</div></button>
+    <button class="tile t2" data-go="#s-scenes"><div class="num">${withV}<small>/${n}</small> ${n&&withV===n?'<span class="ok"></span>':""}</div><div class="cap">Video đã gắn</div></button>
+    <button class="tile t3" data-go="#s-voice"><div class="num">${withA}<small>/${n}</small></div><div class="cap">Giọng riêng${v.path?" · có giọng chung":""}</div></button>
+    <button class="tile t4" data-go="#s-export"><div class="num">${outs.length}<small>file MP4</small></div><div class="cap">${esc(outs.slice(0,2).map(sizeLabel).join(" · "))}${outs.length>2?" …":""}</div></button>`;
   $$(".tile",t).forEach(b => b.onclick = () => jump(b.dataset.go));
-  $("#hsub").textContent = `${n} cảnh · project CapCut “${JOB.capcut.slot}”` + (rep ? ` · đã dựng ${rep.seconds}s` : "");
+  $("#hsub").textContent = `${n} cảnh · project CapCut “${JOB.capcut.slot}”` + (rep ? ` · lần dựng gần nhất ${clock(rep.voice?.seconds)} trong ${rep.seconds}s` : "");
 }
 
 // ================= render =================
@@ -475,20 +549,34 @@ function render(){
     <button class="btn soft" onclick="act('folder')">Mở thư mục</button></div>
   <div class="tiles" id="tiles"></div>
 
+  <section class="block" id="s-scenes">
+    <div class="label">01 — Cảnh <span class="r">mỗi cảnh: 1 video + 1 lời thoại + 1 giọng đọc (không bắt buộc) · kéo số thứ tự để đổi chỗ</span></div>
+    <div class="toolbar">
+      <button class="btn" id="btnPaste">📋 Dán cả kịch bản</button>
+      <button class="btn" id="btnMany">🎞 Thêm nhiều video</button>
+      <button class="btn" id="btnManyVoice">🎙 Thêm nhiều giọng đọc</button>
+      <span class="muted" style="font-size:12px;font-weight:600">Thả cả loạt file vào danh sách: gắn theo thứ tự tên file</span>
+    </div>
+    <div class="legend" id="legend" ${VIEW.report?.scenes?"":"hidden"}><span><i style="background:var(--plum)"></i>đoạn dùng trong video</span><span><i style="background:#d9c4f5"></i>giữ lại nhưng thừa thời lượng</span><span><i style="background:repeating-linear-gradient(45deg,var(--orange-2) 0 3px,#ffd8bd 3px 7px)"></i>đã cắt (vấp, từ đệm)</span><span><i style="background:rgba(22,22,22,.08)"></i>bỏ: im lặng, ngoài lời nói</span></div>
+    <div class="scenes" id="scenes"></div>
+    <button class="btn addscene" id="btnAdd">＋ Thêm cảnh</button>
+  </section>
+
   <section class="block" id="s-voice">
-    <div class="label">01 — Giọng đọc <span class="r">một file cho cả video</span></div>
+    <div class="label">02 — Giọng đọc <span class="r">cảnh không có giọng riêng dùng giọng chung, không có cả hai thì dùng tiếng gốc của clip</span></div>
     <div class="card voice">
       <div>
-        ${v.path ? `<div class="file"><div class="ic">🎙</div><div style="min-width:0;flex:1"><div class="nm">${esc(v.path.split("/").pop())}</div><div class="meta">${clock(VIEW.seconds?.[v.path])} · bản gốc</div></div><button class="btn soft" id="voiceSwap">Đổi file</button></div>
+        <div class="opt"><div class="l">Giọng chung cho cả video <b style="color:var(--mute);font-weight:700">không bắt buộc</b></div></div>
+        ${v.path ? `<div class="file"><div class="ic">🎙</div><div style="min-width:0;flex:1"><div class="nm">${esc(v.path.split("/").pop())}</div><div class="meta">${clock(VIEW.seconds?.[v.path])} · tự tìm câu của từng cảnh</div></div><button class="btn soft" id="voiceSwap">Đổi</button><button class="btn icon" id="voiceDel" title="Bỏ giọng chung">✕</button></div>
           <audio controls preload="metadata" src="/files/${CUR}/${v.path}"></audio>`
-        : `<div class="drop" id="voiceDrop" style="padding:34px 18px"><span class="big">🎙</span>Kéo thả file giọng đọc vào đây<br><span class="muted" style="font-weight:500">hoặc bấm để chọn · wav, mp3, m4a…</span></div>`}
+        : `<div class="drop" id="voiceDrop" style="padding:22px 18px"><span class="big">🎙</span>Một file đọc cả kịch bản? Thả vào đây<br><span class="muted" style="font-weight:500">Không cần nếu từng cảnh đã có giọng riêng</span></div>`}
         <div class="bar" id="voiceBar" hidden><i></i></div>
       </div>
       <div>
-        <div class="opt"><div class="l">Lọc tạp âm</div></div>
+        <div class="opt"><div class="l">Lọc tạp âm <b style="color:var(--mute);font-weight:700">mọi giọng và tiếng clip</b></div></div>
         <div class="seg" id="dnSeg">${[["off","Tắt","giọng đã sạch"],["light","Nhẹ","xì, quạt, điều hoà"],["strong","Mạnh","xe, ồn nền · AI"]].map(([k,t,h])=>`<button data-k="${k}" class="${dn===k?"on":""}">${t}<small>${h}</small></button>`).join("")}</div>
         <div style="margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <button class="btn" id="btnVoiceTest" ${v.path?"":"disabled"}>🎧 Nghe thử 20 giây sau khi lọc</button>
+          <button class="btn" id="btnVoiceTest">🎧 Nghe thử 20 giây sau khi lọc</button>
         </div>
         <div id="voiceTest"></div>
         ${!INFO?.strong_denoise_ai ? `<p class="muted" style="font-size:12px;margin:10px 0 0">Chưa có model AI cho mức Mạnh (chạy lại setup_mac.sh). Hiện dùng bộ lọc thường.</p>`:""}
@@ -496,42 +584,45 @@ function render(){
     </div>
   </section>
 
-  <section class="block" id="s-scenes">
-    <div class="label">02 — Cảnh <span class="r">kéo số thứ tự để đổi chỗ · thả nhiều video vào danh sách để gắn theo tên file</span></div>
-    <div class="toolbar">
-      <button class="btn" id="btnPaste">📋 Dán cả kịch bản</button>
-      <button class="btn" id="btnMany">🎞 Thêm nhiều video</button>
+  <section class="block" id="s-export">
+    <div class="label">03 — Xuất video <span class="r">chọn nhiều kích thước · mỗi kích thước ra một file MP4</span></div>
+    <div class="card">
+      <div class="sizes" id="sizes"></div>
+      <div class="frameopts">
+        <div class="opt"><div class="l">Khung project CapCut</div><select id="canvasSel"></select><div class="h">Kích thước timeline trong CapCut. Khi xuất từ CapCut bạn vẫn chọn lại được.</div></div>
+        <div class="opt"><div class="l">Hình khác tỉ lệ khung</div><div class="seg" id="fitSeg">${FITS.map(([k,t,h])=>`<button data-k="${k}" class="${j.fit===k?"on":""}">${t}<small>${h}</small></button>`).join("")}</div><div class="h">Ví dụ clip dọc trong video ngang 16:9.</div></div>
+      </div>
     </div>
-    <div class="legend" id="legend" ${VIEW.report?.scenes?"":"hidden"}><span><i style="background:var(--plum)"></i>đoạn dùng trong video</span><span><i style="background:#d9c4f5"></i>giữ lại nhưng thừa thời lượng</span><span><i style="background:repeating-linear-gradient(45deg,var(--orange-2) 0 3px,#ffd8bd 3px 7px)"></i>đã cắt (vấp, từ đệm)</span><span><i style="background:rgba(22,22,22,.08)"></i>bỏ: im lặng, ngoài lời nói</span></div>
-    <div class="scenes" id="scenes"></div>
-    <button class="btn addscene" id="btnAdd">＋ Thêm cảnh</button>
   </section>
 
   <section class="block" id="s-opts">
-    <div class="label">03 — Tuỳ chọn</div>
+    <div class="label">04 — Tuỳ chọn</div>
     <div class="card opts">
       <div class="opt"><div class="l">Project CapCut (slot)</div><input type="text" id="slot" list="slotlist" value="${esc(j.capcut.slot)}"><datalist id="slotlist">${(INFO?.slots||[]).map(s=>`<option value="${esc(s)}">`).join("")}</datalist><div class="h">Project trống đã tạo sẵn trong CapCut. Sẽ bị ghi đè.</div></div>
-      <div class="opt"><div class="l">Tiếng gốc của video <b id="cvv">${Math.round((j.clip_volume||0)*100)}%</b></div><input type="range" id="cv" min="0" max="100" step="5" value="${Math.round((j.clip_volume||0)*100)}"><div class="h">0% = chỉ nghe giọng đọc.</div></div>
+      <div class="opt"><div class="l">Tiếng gốc của video <b id="cvv">${Math.round((j.clip_volume||0)*100)}%</b></div><input type="range" id="cv" min="0" max="100" step="5" value="${Math.round((j.clip_volume||0)*100)}"><div class="h">Cho cảnh có giọng đọc. 0% = chỉ nghe giọng đọc.</div></div>
       <div class="opt"><div class="l">Cắt khoảng lặng dài hơn <b id="gapv">${(+(j.cut.max_gap??.35)).toFixed(2)}s</b></div><input type="range" id="gap" min="0.2" max="1.5" step="0.05" value="${j.cut.max_gap ?? .35}"><label class="switch" style="margin-top:8px"><input type="checkbox" id="pauses" ${j.cut.pauses!==false?"checked":""}> Cắt khoảng lặng</label></div>
-      <div class="opt"><div class="l">Cỡ chữ phụ đề <b id="csizev">${j.subtitles.size ?? 11}</b></div><input type="range" id="csize" min="6" max="20" step="0.5" value="${j.subtitles.size ?? 11}"></div>
+      <div class="opt"><div class="l">Cỡ chữ phụ đề <b id="csizev">${j.subtitles.size ?? 11}</b></div><input type="range" id="csize" min="6" max="20" step="0.5" value="${j.subtitles.size ?? 11}"><div class="h">Mỗi câu một dòng phụ đề, câu dài tự xuống dòng.</div></div>
       <div class="opt"><div class="l">Vị trí phụ đề <b id="cposv"></b></div><input type="range" id="cpos" min="-0.9" max="0.6" step="0.05" value="${j.subtitles.pos_y ?? -0.55}"></div>
-      <div class="opt"><div class="l">Ký tự mỗi dòng phụ đề <b id="cmaxv">${j.subtitles.max_chars ?? 16}</b></div><input type="range" id="cmax" min="8" max="28" step="1" value="${j.subtitles.max_chars ?? 16}"></div>
     </div>
   </section>
 
   <section class="block" id="s-run" hidden>
-    <div class="label">04 — Dựng & kết quả <span class="r" id="runWhen"></span></div>
+    <div class="label">05 — Dựng & kết quả <span class="r" id="runWhen"></span></div>
     <div class="card" id="runCard"></div>
   </section>`;
 
-  // voice
+  // shared voice (optional)
   const onVoice = async ([f]) => {
     const bar=$("#voiceBar"); bar.hidden=false;
-    try{ const r=await upload("voice",f,null,p=>$("i",bar).style.width=(p*100)+"%"); JOB.voice.path=r.path; JOB.voice.source="file"; VIEW.seconds[r.path]=r.seconds; toast("Đã tải giọng đọc ("+clock(r.seconds)+")"); render(); }
+    try{ const r=await upload("voice",f,null,p=>$("i",bar).style.width=(p*100)+"%"); JOB.voice.path=r.path; JOB.voice.source="file"; VIEW.seconds[r.path]=r.seconds; toast("Đã tải giọng chung ("+clock(r.seconds)+")"); render(); }
     catch(e){ toast(e.message,true); bar.hidden=true; }
   };
   const vd=$("#voiceDrop"); if(vd){ dropzone(vd,onVoice); vd.onclick=()=>pick("audio/*,video/*",false,onVoice); }
   const vs=$("#voiceSwap"); if(vs){ vs.onclick=()=>pick("audio/*,video/*",false,onVoice); dropzone($("#s-voice .card"),onVoice); }
+  const vx=$("#voiceDel"); if(vx) vx.onclick=async()=>{
+    if(!confirm("Bỏ giọng chung? Cảnh không có giọng riêng sẽ dùng tiếng gốc của clip.")) return;
+    try{ await api(`/api/jobs/${CUR}/detach`,{method:"POST",body:JSON.stringify({kind:"voice"})}); JOB.voice.path=""; render(); }catch(e){ toast(e.message,true); }
+  };
   $("#dnSeg").onclick = e => { const b=e.target.closest("button"); if(!b) return; JOB.voice.denoise=b.dataset.k; $$("#dnSeg button").forEach(x=>x.classList.toggle("on",x===b)); scheduleSave(); };
   $("#btnVoiceTest").onclick = async () => {
     const b=$("#btnVoiceTest"); b.disabled=true; b.innerHTML=`<span class="spin"></span> Đang lọc…`;
@@ -541,10 +632,14 @@ function render(){
     b.disabled=false; b.textContent="🎧 Nghe thử 20 giây sau khi lọc";
   };
   // scenes
-  $("#btnAdd").onclick = () => { const sc={id:newId(),text:"",video:"",cut:true}; JOB.scenes.push(sc); renderScenes(); scheduleSave(); jump(sc.id); };
+  $("#btnAdd").onclick = () => { const sc={id:newId(),text:"",video:"",voice:"",cut:true}; JOB.scenes.push(sc); renderScenes(); scheduleSave(); jump(sc.id); };
   $("#btnPaste").onclick = () => { $("#pasteText").value=JOB.scenes.map(s=>s.text).filter(Boolean).join("\n"); countPaste(); pasteDlg.showModal(); };
-  $("#btnMany").onclick = () => $("#multiPick").click();
-  dropzone($("#scenes"), attachMany, {multiple:true});
+  $("#btnMany").onclick = () => pick("video/*,image/*",true,f=>attachMany(f,"video"));
+  $("#btnManyVoice").onclick = () => pick("audio/*",true,f=>attachMany(f,"voice"));
+  dropzone($("#scenes"), attachFiles, {multiple:true});
+  // export sizes
+  renderSizes();
+  $("#fitSeg").onclick = e => { const b=e.target.closest("button"); if(!b) return; JOB.fit=b.dataset.k; $$("#fitSeg button").forEach(x=>x.classList.toggle("on",x===b)); scheduleSave(); };
   // options
   const bind=(id,fn)=>$(id).addEventListener("input",e=>{fn(e.target);scheduleSave();});
   bind("#slot",t=>JOB.capcut.slot=t.value.trim()||"AGENT_SLOT");
@@ -555,11 +650,40 @@ function render(){
   const pos=v=>v<=-0.4?"dưới":v>=0.3?"trên":"giữa";
   $("#cposv").textContent=pos(+$("#cpos").value);
   bind("#cpos",t=>{JOB.subtitles.pos_y=+t.value;$("#cposv").textContent=pos(+t.value);});
-  bind("#cmax",t=>{JOB.subtitles.max_chars=+t.value;$("#cmaxv").textContent=t.value;});
 
   renderScenes();
   if(VIEW.report && !RUNST?.running) renderRun();
   refreshStatus();
+}
+
+// ================= export sizes =================
+function renderSizes(){
+  const box=$("#sizes"); if(!box) return;
+  const on=new Set(JOB.outputs.map(sizeKey));
+  const known=new Set(ALL_SIZES.map(x=>x.w+"x"+x.h));
+  const groups=[...SIZE_GROUPS];
+  const extra=JOB.outputs.filter(o=>!known.has(sizeKey(o)));       // sizes set by hand in job.json
+  if(extra.length) groups.push({name:"Khác", note:"đặt trong job.json", sizes:extra.map(o=>[o.width,o.height,""])});
+  box.innerHTML = groups.map(g=>`<div class="grp"><div class="gl">${esc(g.name)}<small>${esc(g.note)}</small></div>`
+    + g.sizes.map(([w,h,q])=>`<button class="chip ${on.has(w+"x"+h)?"on":""}" data-w="${w}" data-h="${h}"><span class="ck"></span>${arIcon(w,h)}${w}×${h}<small>${q}</small></button>`).join("")
+    + `</div>`).join("");
+  $$(".chip",box).forEach(b=>b.onclick=()=>{
+    const o={width:+b.dataset.w,height:+b.dataset.h}, k=sizeKey(o);
+    if(on.has(k)){
+      if(JOB.outputs.length===1) return toast("Cần chọn ít nhất một kích thước",true);
+      JOB.outputs=JOB.outputs.filter(x=>sizeKey(x)!==k);
+    } else {
+      const order=[...ALL_SIZES.map(x=>x.w+"x"+x.h)];
+      JOB.outputs=[...JOB.outputs,o].sort((a,b)=>(order.indexOf(sizeKey(a))+1||99)-(order.indexOf(sizeKey(b))+1||99));
+    }
+    renderSizes(); scheduleSave();
+  });
+  // CapCut canvas: any preset (plus the current one if it was set by hand)
+  const sel=$("#canvasSel"), cur=sizeKey(JOB.canvas);
+  const opts=ALL_SIZES.map(x=>({k:x.w+"x"+x.h, t:`${x.w}×${x.h} · ${x.ar} ${x.q}`}));
+  if(!opts.some(o=>o.k===cur)) opts.unshift({k:cur, t:sizeLabel(JOB.canvas)});
+  sel.innerHTML=opts.map(o=>`<option value="${o.k}" ${o.k===cur?"selected":""}>${esc(o.t)}</option>`).join("");
+  sel.onchange=()=>{ const [w,h]=sel.value.split("x").map(Number); JOB.canvas={...JOB.canvas,width:w,height:h}; scheduleSave(); };
 }
 
 function sceneResult(sc){
@@ -580,8 +704,9 @@ function outBlock(sc){
   const used=(r.used||[]).reduce((s,[,d])=>s+d,0);
   const txt = cuts.length ? "Đã cắt: " + cuts.map(x=>x.why==="pause" ? `${(x.end-x.start).toFixed(1)}s lặng` : `<b>${esc((x.text||"…").replace(/[、,]$/,""))}</b> ${WHY[x.why]}`).join(" · ")
             : r.clip_seconds ? (r.speech===false ? "Không nghe thấy lời nói trong clip: lấy theo thời lượng" : "Không có chỗ nào cần cắt") : "Ảnh tĩnh";
+  const SRC={voice:"giọng riêng", shared:"giọng chung", clip:"tiếng gốc của clip", silent:"im lặng"};
   return `<div class="out">
-    <div class="row1"><span class="tag ok">${secs(r.seconds)} trong video</span>${r.clip_seconds?`<span class="tag">clip ${secs(r.clip_seconds)} → dùng ${secs(used)}</span>`:""}${r.speed&&r.speed<.999?`<span class="tag warn">chậm ${r.speed}x</span>`:""}${r.kept_pauses?`<span class="tag warn">giữ khoảng lặng</span>`:""}${r.widened?`<span class="tag warn">dùng đoạn im đầu/cuối</span>`:""}</div>
+    <div class="row1"><span class="tag ok">${secs(r.seconds)} trong video</span>${r.audio?`<span class="tag">🔊 ${SRC[r.audio]||r.audio}</span>`:""}${r.captions?`<span class="tag">${r.captions} câu phụ đề</span>`:""}${r.clip_seconds?`<span class="tag">clip ${secs(r.clip_seconds)} → dùng ${secs(used)}</span>`:""}${r.speed&&r.speed<.999?`<span class="tag warn">chậm ${r.speed}x</span>`:""}${r.kept_pauses?`<span class="tag warn">giữ khoảng lặng</span>`:""}${r.widened?`<span class="tag warn">dùng đoạn im đầu/cuối</span>`:""}</div>
     ${strip(r)}<div class="cuts">${txt}</div>
     ${r.warning?`<div class="warnline">⚠ ${esc(r.warning)}</div>`:""}
   </div>`;
@@ -590,7 +715,6 @@ function outBlock(sc){
 function renderScenes(){
   const box=$("#scenes"); if(!box) return;
   box.innerHTML="";
-  const max = JOB.subtitles?.max_chars || 16;
   JOB.scenes.forEach((sc,i)=>{
     const el=document.createElement("div"); el.className="scene"; el.dataset.id=sc.id;
     const url=sc.video?`/files/${CUR}/${sc.video}`:"", fname=sc.video?sc.video.split("/").pop().replace(/^[^_]+__/,""):"";
@@ -600,6 +724,7 @@ function renderScenes(){
       <div>
         <textarea rows="2" placeholder="Lời thoại tiếng Nhật của cảnh ${i+1}…">${esc(sc.text)}</textarea>
         <div class="meta"><label class="switch" title="Tự cắt từ đệm, nói vấp, khoảng lặng trong video này"><input type="checkbox" class="cut" ${sc.cut!==false?"checked":""}> Tự cắt vấp, lặng, えーと</label><span class="count"></span></div>
+        <div class="svoice">${voiceRow(sc)}<div class="bar" hidden><i></i></div></div>
       </div>
       <div class="media">
         ${sc.video ? `<div class="thumb">${isImg(sc.video)?`<img src="${url}">`:`<video src="${url}#t=0.3" muted preload="metadata" playsinline></video>`}${dur?`<span class="dur">${secs(dur)}</span>`:""}<button class="swap">Đổi</button></div><div class="fname" title="${esc(fname)}">${esc(fname)}</div>`
@@ -609,7 +734,7 @@ function renderScenes(){
       <div class="tools"><button class="btn icon up" title="Lên">↑</button><button class="btn icon down" title="Xuống">↓</button><button class="btn icon del" title="Xoá cảnh">✕</button></div>
       ${outBlock(sc)}`;
     const ta=$("textarea",el), cnt=$(".count",el);
-    const count=()=>{ const n=sc.text.replace(/\s/g,"").length, lines=Math.ceil(n/max); cnt.textContent = n ? `${n} ký tự · ~${lines} dòng phụ đề` : ""; cnt.classList.toggle("warn", lines>3); };
+    const count=()=>{ const n=sc.text.replace(/\s/g,"").length, k=sentences(sc.text); cnt.textContent = n ? `${n} ký tự · ${k} câu phụ đề` : ""; };
     count();
     ta.oninput=()=>{ sc.text=ta.value; count(); scheduleSave(); };
     ta.onkeydown=e=>{ if(e.key==="Enter" && !e.shiftKey && (e.metaKey||e.ctrlKey)){ e.preventDefault(); const nx=$$(".scene textarea")[i+1]; nx ? nx.focus() : $("#btnAdd").click(); } };
@@ -618,7 +743,18 @@ function renderScenes(){
     const d=$(".drop",el); if(d) d.onclick=choose;
     const sw=$(".swap",el); if(sw) sw.onclick=choose;
     const vid=$("video",el); if(vid){ el.querySelector(".thumb").onmouseenter=()=>vid.play().catch(()=>{}); el.querySelector(".thumb").onmouseleave=()=>{ vid.pause(); }; }
-    dropzone(el, files => files.length>1 ? attachMany(files) : attachVideo(sc, files[0]), {multiple:true});
+    // one file dropped on a scene goes to that scene (voice or video by its type); several are spread out
+    dropzone(el, files => files.length>1 ? attachFiles(files) : isAudio(files[0]) ? attachVoice(sc, files[0]) : attachVideo(sc, files[0]), {multiple:true});
+    const sv=$(".svoice",el);
+    const vb=$(".vbtn",sv), vw=$(".vswap",sv), vxx=$(".vx",sv), pl=$(".play",sv);
+    if(vb) vb.onclick=()=>pick("audio/*",false,([f])=>attachVoice(sc,f));
+    if(vw) vw.onclick=()=>pick("audio/*",false,([f])=>attachVoice(sc,f));
+    if(vxx) vxx.onclick=()=>detachVoice(sc);
+    if(pl) pl.onclick=()=>{
+      if(PLAYING===sc.id){ PLAYER.pause(); PLAYING=null; pl.textContent="▶"; return; }
+      $$(".svoice .play").forEach(b=>b.textContent="▶");
+      PLAYER.src=`/files/${CUR}/${sc.voice}`; PLAYER.play().catch(()=>{}); PLAYING=sc.id; pl.textContent="❚❚";
+    };
     $(".up",el).onclick=()=>move(i,i-1); $(".down",el).onclick=()=>move(i,i+1);
     $(".del",el).onclick=()=>{ if((sc.text||sc.video)&&!confirm(`Xoá cảnh ${i+1}?`)) return; JOB.scenes.splice(i,1); renderScenes(); scheduleSave(); };
     $(".handle",el).addEventListener("pointerdown",e=>startReorder(i,e));
@@ -626,6 +762,16 @@ function renderScenes(){
   });
   if(!JOB.scenes.length) box.innerHTML = `<div class="drop" style="padding:40px" onclick="$('#btnPaste').click()"><span class="big">📋</span>Chưa có cảnh. Bấm để dán kịch bản, hoặc thả cả loạt video vào đây.</div>`;
   refreshStatus();
+}
+// how many captions a line gives: one per sentence (the server also splits sentences too long for 2 lines)
+const sentences = t => (t||"").replace(/\s/g,"").split(/(?<=[。！？!?][」』）)】]*)(?![。！？!?」』）)】])/).filter(x=>x.replace(/[。！？!?、]/g,"")).length;
+function voiceRow(sc){
+  if(sc.voice){
+    const d=VIEW.seconds?.[sc.voice];
+    return `<span class="vfile" title="${esc(baseName(sc.voice))}"><button class="play" title="Nghe">${PLAYING===sc.id?"❚❚":"▶"}</button><span class="nm">🎙 ${esc(baseName(sc.voice))}</span>${d?`<span class="sec">${secs(d)}</span>`:""}<button class="vswap" title="Đổi file giọng">Đổi</button><button class="vx" title="Bỏ giọng riêng">✕</button></span>`;
+  }
+  const fb = JOB.voice?.path ? "→ dùng đoạn tương ứng trong giọng chung" : sc.video && !isImg(sc.video) ? "→ dùng tiếng gốc của clip" : sc.video ? "→ ảnh tĩnh, cảnh im lặng" : "";
+  return `<button class="vbtn">🎙 Thêm giọng đọc <span class="muted" style="font-weight:600">(không bắt buộc)</span></button>${fb?`<span class="fb">${fb}</span>`:""}`;
 }
 function move(a,b,insert=false){
   if(b<0 || (b>=JOB.scenes.length && !insert)) return;
@@ -650,20 +796,20 @@ $("#pasteText").oninput=countPaste;
 $("#btnPasteOk").onclick=()=>{
   const lines=$("#pasteText").value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
   if(!lines.length) return pasteDlg.close();
-  lines.forEach((t,i)=>{ if(JOB.scenes[i]) JOB.scenes[i].text=t; else JOB.scenes.push({id:newId(),text:t,video:"",cut:true}); });
-  JOB.scenes=JOB.scenes.filter((s,i)=>i<lines.length||s.video);
+  lines.forEach((t,i)=>{ if(JOB.scenes[i]) JOB.scenes[i].text=t; else JOB.scenes.push({id:newId(),text:t,video:"",voice:"",cut:true}); });
+  JOB.scenes=JOB.scenes.filter((s,i)=>i<lines.length||s.video||s.voice);
   pasteDlg.close(); renderScenes(); scheduleSave(); toast(`Đã tạo ${lines.length} cảnh từ kịch bản`);
 };
-$("#multiPick").onchange=e=>{ const f=[...e.target.files]; e.target.value=""; f.length&&attachMany(f); };
 
 // ================= run =================
-const STAGES=[["Giọng đọc","①"],["Căn câu","②"],["Cắt cảnh","③"],["CapCut","Ghi timeline"],["MP4","Xuất file MP4"]];
+const STAGES=[["Giọng chung","①"],["Căn câu","②"],["Từng cảnh","③"],["CapCut","Ghi timeline"],["MP4","Xuất file MP4"]];
 function stageOf(log){
   let s=-1, sub="";
   for(const l of log){
     const m=l.msg;
-    STAGES.forEach(([,k],i)=>{ if(m.includes(k)) s=Math.max(s,i); });
-    const c=m.match(/Cảnh (\d+)\/(\d+)/); if(c){ s=Math.max(s,2); sub=`${c[1]}/${c[2]}`; }
+    STAGES.forEach(([,k],i)=>{ if(m.includes(k) && i>s){ s=i; sub=""; } });
+    const c=m.match(/Cảnh (\d+)\/(\d+)/); if(c && s<=2){ s=2; sub=`${c[1]}/${c[2]}`; }
+    const o=m.match(/MP4 (\d+×\d+) \((\d+)\/(\d+)\)/); if(o){ s=4; sub=`${o[1]} · ${o[2]}/${o[3]}`; }
   }
   return {s, sub};
 }
@@ -705,7 +851,7 @@ function renderRun(){
     html+=`<div class="stages">`+STAGES.map(([n],i)=>{
       const cls = failed && i===Math.max(s,0) ? "fail" : (!st.running && !failed) || i<s ? "done" : i===s ? "now" : "";
       const ic = cls==="done" ? "✓" : cls==="now" ? `<span class="spin"></span>` : cls==="fail" ? "!" : String(i+1).padStart(2,"0");
-      return `<div class="stage ${cls}"><span class="s">${ic}</span>${n}${i===2&&sub&&cls==="now"?" "+sub:""}</div>`;
+      return `<div class="stage ${cls}"><span class="s">${ic}</span>${n}${sub&&cls==="now"?" "+sub:""}</div>`;
     }).join("")+`</div>`;
   }
   if(failed) html+=`<div class="errbox">❌ ${esc(st.error)}</div>`;
@@ -714,19 +860,21 @@ function renderRun(){
     const fillers=rows.reduce((a,r)=>a+(r.removed||[]).filter(x=>x.why!=="pause").length,0);
     const quiet=rows.reduce((a,r)=>a+(r.removed||[]).filter(x=>x.why==="pause").reduce((b,x)=>b+x.end-x.start,0),0);
     const review=rows.filter(r=>r.warning);
+    const mp4s=VIEW.mp4s||[], cur=mp4s[Math.min(MP4I,mp4s.length-1)];
     html+=`<div class="result">
-      <div>${VIEW.mp4?`<video controls preload="metadata" src="${VIEW.mp4}#t=0.5"></video>`:`<div class="drop" style="aspect-ratio:9/16;display:grid;place-content:center">Chưa có MP4</div>`}</div>
+      <div>${mp4s.length>1?`<div class="seg mp4tabs">${mp4s.map((m,k)=>`<button data-k="${k}" class="${m===cur?"on":""}">${esc(m.label)}</button>`).join("")}</div>`:""}
+        ${cur?`<video controls preload="metadata" src="${cur.url}#t=0.5" style="aspect-ratio:${cur.width?cur.width+"/"+cur.height:"9/16"}"></video>`:`<div class="drop" style="aspect-ratio:9/16;display:grid;place-content:center">Chưa có MP4</div>`}</div>
       <div>
         <div class="bignums">
           <div style="color:var(--blue)"><div class="num">${clock(rep.voice?.seconds)}</div><div class="cap">Độ dài video</div></div>
-          <div style="color:var(--plum)"><div class="num">${rows.length||rep.shots||0}</div><div class="cap">Cảnh</div></div>
+          <div style="color:var(--plum)"><div class="num">${rows.length||rep.shots||0}</div><div class="cap">Cảnh · ${rep.captions?.count||0} câu phụ đề</div></div>
           <div style="color:var(--orange)"><div class="num">${fillers}</div><div class="cap">Chỗ vấp / từ đệm đã cắt</div></div>
           <div style="color:var(--green)"><div class="num">${quiet.toFixed(1)}s</div><div class="cap">Khoảng lặng đã bỏ</div></div>
         </div>
         ${review.length?`<div class="label">Cần xem lại <span class="r">${review.length} cảnh</span></div><div class="review">${review.map(r=>{ const sc=JOB.scenes.find(x=>x.video===r.video); return `<a data-id="${sc?sc.id:""}"><b>Cảnh ${String(r.index).padStart(2,"0")}</b> ${esc(r.warning)}</a>`; }).join("")}</div>`
           : rows.length?`<div class="review"><span class="tag ok" style="align-self:flex-start">✓ Không cảnh nào cần xem lại</span></div>`:""}
         <div class="actions">
-          ${VIEW.mp4?`<a class="btn dark" href="${VIEW.mp4}" download>⬇ Tải MP4</a>`:""}
+          ${mp4s.map((m,k)=>`<a class="btn ${k===0?"dark":""}" href="${m.url}" download>⬇ ${mp4s.length>1?esc(m.label):"Tải MP4"}</a>`).join("")}
           ${rep.capcut?`<button class="btn" onclick="act('capcut')">Mở CapCut</button><button class="btn" onclick="act('export')" title="Mở project “${esc(rep.capcut.project)}” trong CapCut trước">Xuất từ CapCut</button>`:""}
           <button class="btn soft" onclick="act('folder')">Mở thư mục</button>
         </div>
@@ -739,6 +887,7 @@ function renderRun(){
   card.innerHTML=html;
   $("#runWhen").textContent = st.running ? "đang chạy…" : rep ? `xử lý trong ${rep.seconds}s` : "";
   $$(".review a",card).forEach(a=>a.onclick=()=>a.dataset.id&&jump(a.dataset.id));
+  $$(".mp4tabs button",card).forEach(b=>b.onclick=()=>{ MP4I=+b.dataset.k; renderRun(); });
   const cd=$("#capDetails",card); if(cd) cd.addEventListener("toggle",()=>cd.open&&loadCaptions());
   const lb=$("#logbox"); if(lb) lb.scrollTop=lb.scrollHeight;
 }
@@ -753,8 +902,8 @@ async function loadCaptions(){
   try{
     const r=await api(`/api/jobs/${CUR}/captions`);
     if(!r.cues.length){ body.innerHTML=`<p class="hint">Dựng video một lần để có phụ đề.</p>`; return; }
-    const max=JOB.subtitles?.max_chars||16;
-    body.innerHTML=`<p class="hint" style="margin:8px 0 0">Sửa chữ, bấm Lưu, rồi Dựng lại. Thời gian giữ nguyên. Dòng màu cam dài hơn ${max} ký tự.</p>
+    const max=r.max_len||28;
+    body.innerHTML=`<p class="hint" style="margin:8px 0 0">Mỗi dòng là một câu. Sửa chữ, bấm Lưu, rồi Dựng lại. Thời gian giữ nguyên. Dòng màu cam dài hơn 2 dòng chữ trên khung CapCut (${max} ký tự).</p>
       <table class="caps">${r.cues.map((c,i)=>`<tr><td class="tm">${clock(c.start)} – ${clock(c.end)}</td><td><input data-i="${i}" value="${esc(c.text)}" class="${c.text.length>max?"long":""}"></td></tr>`).join("")}</table>
       <div class="actions" style="margin-top:12px"><button class="btn dark" id="capSave">Lưu phụ đề</button>${r.edited?`<button class="btn soft" id="capReset">Dùng lại phụ đề tự động</button>`:""}</div>`;
     $$("input",body).forEach(inp=>inp.oninput=()=>{ r.cues[+inp.dataset.i].text=inp.value; inp.classList.toggle("long",inp.value.length>max); });

@@ -24,11 +24,13 @@ from starlette.staticfiles import StaticFiles
 
 from . import capcut_app, draft, media, subtitles, voice
 from .config import Settings, load_settings
-from .pipeline import doctor, run_job
+from .pipeline import SIZE_LIMITS, doctor, mp4_name, run_job
 
 STATIC = Path(__file__).parent / "static"
 NAME_RE = re.compile(r"^[A-Za-z0-9_\-]{1,60}$")
-EDITABLE = {"scenes", "language", "clip_volume", "cut", "subtitles", "canvas", "fit"}
+EDITABLE = {"scenes", "language", "clip_volume", "cut", "subtitles", "canvas", "fit", "outputs"}
+AUDIO_EXT = {".wav", ".mp3", ".m4a", ".aac", ".aiff", ".aif", ".flac", ".ogg", ".caf", ".mp4", ".mov"}
+FITS = ("cover", "contain", "blur")
 
 S: Settings = None  # type: ignore[assignment]
 RUN = {"job": None, "running": False, "log": [], "error": None, "report": None, "started": 0.0, "finished": 0.0}
@@ -40,12 +42,13 @@ def new_scene_job(name: str) -> dict:
         "name": name,
         "kind": "scenes",
         "language": "ja",
-        "voice": {"source": "file", "path": "", "denoise": "light"},
-        "scenes": [{"id": f"s{i}", "text": "", "video": "", "cut": True} for i in range(1, 4)],
+        "voice": {"source": "file", "path": "", "denoise": "light"},     # shared voice: optional
+        "scenes": [{"id": f"s{i}", "text": "", "video": "", "voice": "", "cut": True} for i in range(1, 4)],
         "cut": {"pauses": True, "max_gap": 0.35},
         "clip_volume": 0.0,
-        "subtitles": {"max_chars": 16, "size": 11, "pos_y": -0.55},
+        "subtitles": {"size": 11, "pos_y": -0.55},
         "canvas": {"width": 1080, "height": 1920, "fps": 30},
+        "outputs": [{"width": 1080, "height": 1920}],
         "fit": "cover",
         "capcut": {"write": "slot", "slot": "AGENT_SLOT"},
         "export": {"preview_mp4": True},
@@ -103,16 +106,32 @@ def _seconds(p: Path) -> float | None:
     return _DUR[key]
 
 
+def _mp4s(d: Path, name: str, report: dict | None) -> list[dict]:
+    """The MP4 files of the last run that still exist, one per output size."""
+    files = [(o["width"], o["height"], Path(o["file"]).name) for o in (report or {}).get("outputs", [])]
+    if not files and (d / "output" / f"{name}.mp4").exists():          # made before multi-size export
+        files = [(None, None, f"{name}.mp4")]
+    out = []
+    for w, h, fn in files:
+        f = d / "output" / fn
+        if f.is_file():
+            out.append({"width": w, "height": h, "label": f"{w}×{h}" if w else "MP4",
+                        "url": f"/files/{name}/output/{fn}?t={int(f.stat().st_mtime)}"})
+    return out
+
+
 def _job_view(name: str) -> dict:
     d = _job_dir(name)
     job = _read(name)
-    paths = [job.get("voice", {}).get("path")] + [sc.get("video") for sc in job.get("scenes") or []]
+    paths = [job.get("voice", {}).get("path")] + [p for sc in job.get("scenes") or []
+                                                   for p in (sc.get("video"), sc.get("voice"))]
     seconds = {p: _seconds(d / p) for p in paths if p}
     rep = d / "output" / "report.json"
-    out = {"job": job, "report": json.loads(rep.read_text(encoding="utf-8")) if rep.exists() else None,
-           "edited_captions": (d / "output" / "captions.edited.srt").exists(), "seconds": seconds}
-    mp4 = d / "output" / f"{name}.mp4"
-    out["mp4"] = f"/files/{name}/output/{name}.mp4?t={int(mp4.stat().st_mtime)}" if mp4.exists() else None
+    report = json.loads(rep.read_text(encoding="utf-8")) if rep.exists() else None
+    out = {"job": job, "report": report, "seconds": seconds,
+           "edited_captions": (d / "output" / "captions.edited.srt").exists()}
+    out["mp4s"] = _mp4s(d, name, report)
+    out["mp4"] = out["mp4s"][0]["url"] if out["mp4s"] else None
     return out
 
 
@@ -139,9 +158,10 @@ async def list_jobs(request: Request):
             j = json.loads(f.read_text(encoding="utf-8"))
         except Exception:
             continue
+        done = any((d / "output" / f).exists() for f in [f"{d.name}.mp4"] + [
+            mp4_name({"name": d.name}, o.get("width", 0), o.get("height", 0)) for o in j.get("outputs") or []])
         jobs.append({"name": d.name, "title": j.get("title") or d.name, "kind": "scenes" if j.get("scenes") is not None else "classic",
-                     "scenes": len(j.get("scenes") or []),
-                     "done": (d / "output" / f"{d.name}.mp4").exists()})
+                     "scenes": len(j.get("scenes") or []), "done": done})
     return JSONResponse({"jobs": jobs, "running": RUN["job"] if RUN["running"] else None})
 
 
@@ -180,17 +200,48 @@ async def get_job(request: Request):
         return _err(e, 404)
 
 
+def _size(o) -> dict:
+    w, h = int(o["width"]), int(o["height"])
+    if min(w, h) < SIZE_LIMITS[0] or max(w, h) > SIZE_LIMITS[1] or w % 2 or h % 2:
+        raise ValueError(f"Kích thước không hợp lệ: {w}×{h}")
+    return {"width": w, "height": h}
+
+
+def _check_frames(body: dict) -> None:
+    if "outputs" in body:
+        sizes = []
+        for o in body["outputs"] or []:
+            if (sz := _size(o)) not in sizes:
+                sizes.append(sz)
+        if not sizes:
+            raise ValueError("Chọn ít nhất một kích thước video để xuất")
+        if len(sizes) > 8:
+            raise ValueError("Tối đa 8 kích thước một lần")
+        body["outputs"] = sizes
+    if "canvas" in body:
+        fps = int(body["canvas"].get("fps", 30))
+        if fps not in (24, 25, 30, 50, 60):
+            raise ValueError("fps không hợp lệ")
+        body["canvas"] = {**_size(body["canvas"]), "fps": fps}
+    if "fit" in body and body["fit"] not in FITS:
+        raise ValueError("Kiểu lấp khung không hợp lệ")
+
+
 async def save_job(request: Request):
     name = request.path_params["name"]
     try:
         body = await request.json()
         job = _read(name)
+        _check_frames(body)
         if "scenes" in body:
-            # an upload may finish between two saves: never lose a video the page did not know about yet
-            had = {sc.get("id"): sc.get("video") for sc in job.get("scenes") or []}
+            # an upload may finish between two saves: never lose a file the page did not know about yet
+            # (files are removed only through /detach)
+            had = {sc.get("id"): sc for sc in job.get("scenes") or []}
             for sc in body["scenes"]:
-                if not sc.get("video") and had.get(sc.get("id")):
-                    sc["video"] = had[sc["id"]]
+                old = had.get(sc.get("id")) or {}
+                for k in ("video", "voice"):
+                    if not sc.get(k) and old.get(k):
+                        sc[k] = old[k]
         for k in EDITABLE & body.keys():
             job[k] = body[k]
         if "denoise" in body:
@@ -203,8 +254,9 @@ async def save_job(request: Request):
             for k in [k for k in sc if k.startswith("_")]:
                 sc.pop(k)                                  # page-only fields
             sc.setdefault("id", f"s{i + 1}")
-            if sc.get("video") and not (_job_dir(name) / sc["video"]).resolve().is_relative_to(_job_dir(name).resolve()):
-                raise ValueError("Đường dẫn video không hợp lệ")
+            for k in ("video", "voice"):
+                if sc.get(k) and not (_job_dir(name) / sc[k]).resolve().is_relative_to(_job_dir(name).resolve()):
+                    raise ValueError("Đường dẫn file không hợp lệ")
         _write(name, job)
         return JSONResponse({"ok": True, "saved": time.strftime("%H:%M:%S")})
     except Exception as e:
@@ -223,21 +275,26 @@ async def upload(request: Request):
             raise ValueError("Không nhận được file")
         fname = _safe_filename(up.filename)
         ext = Path(fname).suffix.lower()
-        if kind == "voice":
-            if ext not in {".wav", ".mp3", ".m4a", ".aac", ".aiff", ".aif", ".flac", ".ogg", ".caf", ".mp4", ".mov"}:
+        sid = request.query_params.get("id", "")
+        if kind in ("scene", "scene_voice") and not re.match(r"^[A-Za-z0-9_\-]{1,40}$", sid):
+            raise ValueError("Mã cảnh không hợp lệ")
+        field = "voice" if kind == "scene_voice" else "video"
+        if kind in ("voice", "scene_voice"):
+            if ext not in AUDIO_EXT:
                 raise ValueError(f"Định dạng giọng đọc không hỗ trợ: {ext}")
+        if kind == "voice":
             rel = f"voice/{fname}"
             old = job.get("voice", {}).get("path")
+        elif kind == "scene_voice":
+            rel = f"voice/{sid}__{fname}"
+            old = next((sc.get("voice") for sc in job["scenes"] if sc.get("id") == sid), None)
         elif kind == "scene":
-            sid = request.query_params.get("id", "")
-            if not re.match(r"^[A-Za-z0-9_\-]{1,40}$", sid):
-                raise ValueError("Mã cảnh không hợp lệ")
             if ext not in media.VIDEO_EXT | media.IMAGE_EXT:
                 raise ValueError(f"Định dạng video không hỗ trợ: {ext}")
             rel = f"scenes/{sid}__{fname}"
             old = next((sc.get("video") for sc in job["scenes"] if sc.get("id") == sid), None)
         else:
-            raise ValueError("kind phải là voice hoặc scene")
+            raise ValueError("kind phải là voice, scene hoặc scene_voice")
         dest = d / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         with open(dest, "wb") as f:
@@ -250,22 +307,53 @@ async def upload(request: Request):
         else:
             for sc in job["scenes"]:
                 if sc.get("id") == sid:
-                    sc["video"] = rel
+                    sc[field] = rel
                     break
             else:
-                job["scenes"].append({"id": sid, "text": "", "video": rel, "cut": True})
+                job["scenes"].append({"id": sid, "text": "", "video": "", "voice": "", "cut": True, field: rel})
         _write(name, job)
         if old and old != rel:
-            still_used = old == job.get("voice", {}).get("path") or any(sc.get("video") == old for sc in job["scenes"])
-            if not still_used:
-                (d / old).unlink(missing_ok=True)
+            _drop_if_unused(d, job, old)
         info = {"path": rel, "url": f"/files/{name}/{rel}"}
-        if ext in media.VIDEO_EXT or kind == "voice":
+        if ext in media.VIDEO_EXT or kind in ("voice", "scene_voice"):
             try:
                 info["seconds"] = round(media.duration(dest), 2)
             except Exception:
                 pass
         return JSONResponse(info)
+    except Exception as e:
+        return _err(e)
+
+
+def _drop_if_unused(d: Path, job: dict, rel: str) -> None:
+    used = rel == job.get("voice", {}).get("path") or any(rel in (sc.get("video"), sc.get("voice"))
+                                                          for sc in job.get("scenes") or [])
+    if not used and (d / rel).resolve().is_relative_to(d.resolve()):
+        (d / rel).unlink(missing_ok=True)
+
+
+async def detach(request: Request):
+    """Remove a file from the job: the shared voice (kind=voice) or a scene's own voice (kind=scene_voice)."""
+    name = request.path_params["name"]
+    try:
+        d = _job_dir(name)
+        job = _read(name)
+        body = await request.json()
+        kind = body.get("kind")
+        if kind == "voice":
+            old = job.get("voice", {}).get("path")
+            job.setdefault("voice", {"source": "file"})["path"] = ""
+        elif kind == "scene_voice":
+            sc = next((x for x in job.get("scenes") or [] if x.get("id") == body.get("id")), None)
+            if sc is None:
+                raise ValueError("Không thấy cảnh")
+            old, sc["voice"] = sc.get("voice"), ""
+        else:
+            raise ValueError("kind phải là voice hoặc scene_voice")
+        _write(name, job)
+        if old:
+            _drop_if_unused(d, job, old)
+        return JSONResponse({"ok": True})
     except Exception as e:
         return _err(e)
 
@@ -317,10 +405,14 @@ async def voice_test(request: Request):
     try:
         d = _job_dir(name)
         job = _read(name)
-        src = d / (job.get("voice", {}).get("path") or "")
-        if not src.is_file():
-            raise FileNotFoundError("Chưa có file giọng đọc")
         body = await request.json()
+        # a scene's own voice if asked for, else the shared voice, else the first scene that has one
+        scene_voices = [sc.get("voice") for sc in job.get("scenes") or [] if sc.get("voice")]
+        pick = next((sc.get("voice") for sc in job.get("scenes") or [] if sc.get("id") == body.get("id")), None)
+        rel = pick or job.get("voice", {}).get("path") or (scene_voices[0] if scene_voices else "")
+        src = d / (rel or "")
+        if not rel or not src.is_file() or not src.resolve().is_relative_to(d.resolve()):
+            raise FileNotFoundError("Chưa có file giọng đọc nào")
         level = body.get("denoise", job["voice"].get("denoise", "off"))
         sec = float(body.get("seconds", 20))
         (d / "output").mkdir(exist_ok=True)
@@ -341,7 +433,9 @@ async def captions(request: Request):
         if request.method == "GET":
             f = edited if edited.exists() else auto
             cues = subtitles.parse_srt(f.read_text(encoding="utf-8")) if f.exists() else []
-            return JSONResponse({"edited": edited.exists(),
+            job = _read(name)
+            cv, size = job.get("canvas") or {"width": 1080, "height": 1920}, (job.get("subtitles") or {}).get("size", 11)
+            return JSONResponse({"edited": edited.exists(), "max_len": subtitles.cue_max_len(cv["width"], cv["height"], size),
                                  "cues": [{"start": c.start, "end": c.end, "text": c.text} for c in cues]})
         if request.method == "DELETE":
             edited.unlink(missing_ok=True)
@@ -403,6 +497,7 @@ def make_app(settings: Settings | None = None) -> Starlette:
         Route("/api/jobs/{name}", get_job),
         Route("/api/jobs/{name}", save_job, methods=["PUT"]),
         Route("/api/jobs/{name}/upload", upload, methods=["POST"]),
+        Route("/api/jobs/{name}/detach", detach, methods=["POST"]),
         Route("/api/jobs/{name}/run", start_run, methods=["POST"]),
         Route("/api/jobs/{name}/status", status),
         Route("/api/jobs/{name}/voice-test", voice_test, methods=["POST"]),

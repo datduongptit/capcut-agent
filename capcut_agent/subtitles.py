@@ -1,8 +1,11 @@
-"""Japanese subtitle cues: chunking, SRT and ASS output.
+"""Japanese subtitle cues: one meaningful sentence per cue, SRT and ASS output.
 
 Rules for Japanese short-form captions:
-- at most `max_chars` characters per cue (default 16, roughly one line on a 9:16 video)
-- break at 。！？ first, then 、, then hard-wrap
+- one cue = one sentence (ends at 。！？); there is no character limit to set
+- a sentence too long for two lines on screen is split into clauses at 、 (or, failing that,
+  after a particle), so every cue still reads as a meaningful phrase
+- line breaks are added only when drawing, at natural points, for the frame being drawn:
+  the same cue is one line on 16:9 and two lines on 9:16
 - drop the trailing 。 for display (common in JP captions); keep ！？
 """
 from __future__ import annotations
@@ -52,6 +55,64 @@ def split_japanese(text: str, max_chars: int = 16) -> list[str]:
         if p:
             out.append(p)
     return [x for x in out if clean_display(x)]
+
+
+def split_sentences(text: str) -> list[str]:
+    """One piece per sentence. Closing brackets stay with their sentence."""
+    text = re.sub(r"\s+", "", text.strip())
+    parts, buf = [], ""
+    for i, ch in enumerate(text):
+        buf += ch
+        nxt = text[i + 1] if i + 1 < len(text) else ""
+        if ch in SENT_END and nxt not in CLOSERS and nxt not in SENT_END:
+            parts.append(buf)
+            buf = ""
+    if buf:
+        parts.append(buf)
+    return [p for p in parts if clean_display(p)]
+
+
+def caption_units(text: str, max_len: int = 32) -> list[str]:
+    """Caption pieces of a script line: its sentences; a sentence longer than `max_len` characters
+    (more than about two lines on screen) is split into clauses at 、 or after a particle."""
+    out: list[str] = []
+    for sent in split_sentences(text):
+        out += split_japanese(sent, max_len) if len(clean_display(sent)) > max_len else [sent]
+    return [x for x in out if clean_display(x)]
+
+
+# Hiragino Sans in libass: a Japanese character is about 0.74 × the font size wide
+GLYPH_W = 0.74
+CAPCUT_LINE_W = 0.82     # CapCut text box width (share of the frame), see draft.TextLook
+
+
+def font_px(width: int, height: int, size: float = 11.0) -> float:
+    """Caption font size in pixels: CapCut size 11 ≈ 7.5 % of the frame's short side."""
+    return 0.0745 * min(width, height) * size / 11.0
+
+
+def line_chars(width: int, height: int, size: float = 11.0, usable: float = 0.88) -> int:
+    """How many Japanese characters fit on one caption line of this frame."""
+    return max(6, int(width * usable / (font_px(width, height, size) * GLYPH_W)))
+
+
+def cue_max_len(width: int, height: int, size: float = 11.0) -> int:
+    """Longest cue before a sentence is split into clauses: two lines of the CapCut frame."""
+    return 2 * line_chars(width, height, size, CAPCUT_LINE_W)
+
+
+def wrap(text: str, per_line: int) -> list[str]:
+    """Balanced lines broken at natural points (after 、, after a particle, before a new word)."""
+    if len(text) <= per_line:
+        return [text]
+    out, p = [], text
+    while len(p) > per_line:
+        cut = _best_cut(p, per_line)
+        out.append(p[: cut + 1])
+        p = p[cut + 1:]
+    if p:
+        out.append(p)
+    return out
 
 
 PARTICLES = "はがをにでともへやか"
@@ -104,12 +165,12 @@ def _best_cut(p: str, max_chars: int) -> int:
     return i
 
 
-def words_to_cues(words: list[dict], max_chars: int = 16, max_dur: float = 4.0,
+def words_to_cues(words: list[dict], max_len: int = 32, max_dur: float = 6.0,
                   gap_break: float = 0.6, min_dur: float = 0.6) -> list[Cue]:
     """Turn Whisper word timestamps ({word,start,end}) into cues.
 
     Each token's time is spread over its characters, the text is cut into sentences (punctuation or a
-    pause longer than `gap_break`), each sentence is split with the same rules as `split_japanese`,
+    pause longer than `gap_break`), a long sentence is split into clauses (`caption_units`),
     and every piece takes the time of its own characters."""
     chars: list[tuple[str, float, float]] = []
     for w in words:
@@ -136,7 +197,7 @@ def words_to_cues(words: list[dict], max_chars: int = 16, max_dur: float = 4.0,
     cues: list[Cue] = []
     for g in groups:
         pos = 0
-        for piece in split_japanese("".join(ch for ch, _, _ in g), max_chars):
+        for piece in caption_units("".join(ch for ch, _, _ in g), max_len):
             span = g[pos:pos + len(piece)]
             pos += len(piece)
             if span and clean_display(piece):
@@ -149,11 +210,11 @@ def words_to_cues(words: list[dict], max_chars: int = 16, max_dur: float = 4.0,
     return cues
 
 
-def lines_to_cues(lines: list[tuple[float, float, str]], max_chars: int = 16) -> list[Cue]:
-    """Known per-line timing (e.g. TTS output): split each line and share its time by length."""
+def lines_to_cues(lines: list[tuple[float, float, str]], max_len: int = 32) -> list[Cue]:
+    """Known per-line timing (e.g. TTS output): one cue per sentence, the line's time shared by length."""
     cues: list[Cue] = []
     for s, e, text in lines:
-        pieces = split_japanese(text, max_chars)
+        pieces = caption_units(text, max_len)
         total = sum(len(clean_display(p)) for p in pieces) or 1
         t = s
         for p in pieces:
@@ -186,10 +247,13 @@ def _ts_ass(t: float) -> str:
 
 
 def write_ass(cues: list[Cue], path: Path, width: int, height: int, font: str = "Hiragino Sans",
-              size: int | None = None, margin_v: int | None = None) -> Path:
-    """ASS file for the ffmpeg preview (burned-in captions, white text with black outline)."""
-    size = size or round(height * 0.042)
-    margin_v = margin_v if margin_v is not None else round(height * 0.18)
+              size: float = 11.0, pos_y: float = -0.55) -> Path:
+    """ASS file for the ffmpeg render (burned-in captions, white text with black outline).
+    Same size and place as the CapCut captions: `size` in CapCut units, `pos_y` the text centre
+    (0 = middle of the frame, -1 = bottom edge). Lines are broken here, for this frame's width."""
+    fs = font_px(width, height, size)
+    per_line = line_chars(width, height, size)
+    x, y = width // 2, round(height / 2 * (1 - pos_y))
     head = (
         "[Script Info]\nScriptType: v4.00+\n"
         f"PlayResX: {width}\nPlayResY: {height}\nWrapStyle: 2\n\n"
@@ -197,11 +261,14 @@ def write_ass(cues: list[Cue], path: Path, width: int, height: int, font: str = 
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
         "Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        f"Style: Default,{font},{size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,"
-        f"-1,0,0,0,100,100,0,0,1,{max(2, size // 12)},0,2,60,60,{margin_v},128\n\n"
+        f"Style: Default,{font},{round(fs)},&H00FFFFFF,&H00FFFFFF,&H00000000,&H64000000,"
+        f"-1,0,0,0,100,100,0,0,1,{max(2, round(fs / 12))},0,5,0,0,0,128\n\n"
         "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
-    ev = "".join(f"Dialogue: 0,{_ts_ass(c.start)},{_ts_ass(c.end)},Default,,0,0,0,,{c.text}\n" for c in cues)
+    place = "{\\an5\\pos(%d,%d)}" % (x, y)          # text centre at the same spot as in CapCut
+    br = "\\N"                                       # ASS line break
+    ev = "".join(f"Dialogue: 0,{_ts_ass(c.start)},{_ts_ass(c.end)},Default,,0,0,0,,"
+                 f"{place}{br.join(wrap(c.text, per_line))}\n" for c in cues)
     path.write_text(head + ev, encoding="utf-8")
     return path
 

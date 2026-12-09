@@ -48,8 +48,51 @@ def from_file(src: Path, out_dir: Path, denoise: str = "off", models_dir: Path |
     out = out_dir / name
     chain = [f for f in (denoise_filter(denoise, models_dir), "loudnorm=I=-16:TP=-1.5:LRA=11") if f]
     media.run([media.need("ffmpeg"), "-y", "-i", str(src), "-vn", "-af", ",".join(chain),
-               "-ar", "48000", "-ac", "2", str(out)])
+               "-ar", str(RATE), "-ac", str(CHANNELS), "-c:a", "pcm_s16le", str(out)])
     return out, media.duration(out)
+
+
+RATE, CHANNELS = 48000, 2           # every sound piece uses this format so they join without re-encoding
+
+
+def cut(src: Path, start: float, end: float, out: Path) -> Path:
+    """[start, end] of a voice WAV (sample-exact)."""
+    media.run([media.need("ffmpeg"), "-y", "-i", str(src), "-vn",
+               "-af", f"atrim=start={start:.6f}:end={end:.6f},asetpts=PTS-STARTPTS",
+               "-ar", str(RATE), "-ac", str(CHANNELS), "-c:a", "pcm_s16le", str(out)])
+    return out
+
+
+def from_ranges(src: Path, ranges: list[tuple[float, float]], out: Path, denoise: str = "off",
+                models_dir: Path | None = None) -> Path:
+    """A clip's own sound, keeping only `ranges` (what is left after cutting fillers and pauses),
+    joined with a 5 ms fade at every cut so there are no clicks, then cleaned and normalised like a voice."""
+    parts, labels = [], []
+    for i, (a, b) in enumerate(ranges):
+        fade = min(0.005, (b - a) / 4)
+        parts.append(f"[0:a]atrim=start={a:.6f}:end={b:.6f},asetpts=PTS-STARTPTS,"
+                     f"afade=t=in:d={fade:.4f},afade=t=out:st={max(0.0, b - a - fade):.6f}:d={fade:.4f}[p{i}]")
+        labels.append(f"[p{i}]")
+    chain = [f for f in (denoise_filter(denoise, models_dir), "loudnorm=I=-16:TP=-1.5:LRA=11") if f]
+    graph = ";".join(parts) + f";{''.join(labels)}concat=n={len(labels)}:v=0:a=1,{','.join(chain)}[a]"
+    media.run([media.need("ffmpeg"), "-y", "-i", str(src), "-filter_complex", graph, "-map", "[a]",
+               "-ar", str(RATE), "-ac", str(CHANNELS), "-c:a", "pcm_s16le", str(out)])
+    return out
+
+
+def silence(seconds: float, out: Path) -> Path:
+    media.run([media.need("ffmpeg"), "-y", "-f", "lavfi", "-i", f"anullsrc=r={RATE}:cl=stereo",
+               "-t", f"{seconds:.6f}", "-c:a", "pcm_s16le", str(out)])
+    return out
+
+
+def join(pieces: list[Path], out: Path) -> Path:
+    """Play the pieces back to back (all are 48 kHz stereo PCM WAV)."""
+    lst = out.with_suffix(".txt")
+    lst.write_text("".join(f"file '{p.resolve()}'\n" for p in pieces), encoding="utf-8")
+    media.run([media.need("ffmpeg"), "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(out)])
+    lst.unlink(missing_ok=True)
+    return out
 
 
 def _post(url: str, data: bytes | None = None, ctype: str | None = None, timeout: int = 120) -> bytes:

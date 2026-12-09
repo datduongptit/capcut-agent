@@ -12,20 +12,34 @@ from . import media
 from .media import Shot
 
 
-def _vcodec() -> list[str]:
+def _vcodec(width: int, height: int) -> list[str]:
     if media.encoder_available("h264_videotoolbox"):      # Apple Silicon hardware encoder
-        return ["-c:v", "h264_videotoolbox", "-b:v", "10M", "-allow_sw", "1"]
+        # 10 Mbit/s at 1080×1920, scaled with the pixel count (4K ≈ 40, 720p ≈ 4.5)
+        mbps = min(45.0, max(4.0, 10.0 * width * height / (1080 * 1920)))
+        return ["-c:v", "h264_videotoolbox", "-b:v", f"{mbps:.1f}M", "-allow_sw", "1"]
     return ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20"]
+
+
+def frame_filter(width: int, height: int, fit: str = "cover") -> str:
+    """Picture → this frame. cover: fill and crop · contain: whole picture, black bars ·
+    blur: whole picture over a blurred, enlarged copy of itself (no black bars)."""
+    if fit == "cover":
+        return f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height}"
+    fg = f"scale={width}:{height}:force_original_aspect_ratio=decrease"
+    if fit != "blur":
+        return f"{fg},pad={width}:{height}:(ow-iw)/2:(oh-ih)/2"
+    bw, bh = max(2, width // 8 // 2 * 2), max(2, height // 8 // 2 * 2)   # blur a small copy: fast at 4K
+    return (f"split=2[bg][fg];[bg]scale={bw}:{bh}:force_original_aspect_ratio=increase,crop={bw}:{bh},"
+            f"boxblur=8:2,scale={width}:{height},setsar=1[bgb];[fg]{fg},setsar=1[fgs];"
+            f"[bgb][fgs]overlay=(W-w)/2:(H-h)/2")
 
 
 def render(shots: list[Shot], voice: Path, voice_dur: float, ass: Path | None, out: Path,
            width: int, height: int, fps: int, bgm: Path | None = None, bgm_volume: float = 0.12,
            fit: str = "cover", clip_volume: float = 0.0) -> Path:
     ff = media.need("ffmpeg")
-    scale = (f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height}"
-             if fit == "cover" else
-             f"scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2")
-    vf = f"{scale},setsar=1,fps={fps},format=yuv420p"
+    vf = f"{frame_filter(width, height, fit)},setsar=1,fps={fps},format=yuv420p"
+    vol = [clip_volume if s.volume is None else s.volume for s in shots]
     tmp = Path(tempfile.mkdtemp(prefix="capcut_agent_"))
     try:
         parts, aparts = [], []
@@ -40,10 +54,10 @@ def render(shots: list[Shot], voice: Path, voice_dur: float, ass: Path | None, o
             media.run([ff, "-y", *src, "-vf", vfi, "-an", "-c:v", "libx264", "-preset", "ultrafast",
                        "-crf", "18", "-t", f"{s.dur:.3f}", str(p)])
             parts.append(p)
-            if clip_volume > 0:                    # the clip's own sound, cut and slowed like its picture
+            if any(v > 0 for v in vol):           # the clip's own sound, cut and slowed like its picture
                 a = tmp / f"{i:04}.wav"
-                if s.kind == "video" and media.has_audio(s.path):
-                    af = f"asetpts=PTS-STARTPTS,{media.atempo_chain(s.speed)},volume={clip_volume},apad"
+                if s.kind == "video" and vol[i] > 0 and media.has_audio(s.path):
+                    af = f"asetpts=PTS-STARTPTS,{media.atempo_chain(s.speed)},volume={vol[i]},apad"
                     media.run([ff, "-y", "-ss", f"{s.src_start:.3f}", "-t", f"{s.src_len + 0.05:.3f}",
                                "-i", str(s.path), "-vn", "-af", af, "-ar", "48000", "-ac", "2",
                                "-t", f"{s.dur:.3f}", str(a)])
@@ -82,7 +96,7 @@ def render(shots: list[Shot], voice: Path, voice_dur: float, ass: Path | None, o
             vmap = "[v]"
         else:
             vmap = "0:v"
-        cmd += ["-filter_complex", ";".join(fc), "-map", vmap, "-map", "[a]", *_vcodec(),
+        cmd += ["-filter_complex", ";".join(fc), "-map", vmap, "-map", "[a]", *_vcodec(width, height),
                 "-c:a", "aac", "-b:a", "192k", "-t", f"{voice_dur:.3f}", "-movflags", "+faststart", str(out)]
         media.run(cmd)
         return out
